@@ -8,17 +8,15 @@
 
 ### 伤害计算与招式数据待定
 
-- [ ] 攻击侧采用哪一代作品基准; 攻击侧各通道内部的取整规则; 伤害包通道字段.
-- [ ] 武器倍率表由本库内置还是使用方提供.
-- [ ] 属性种类是否可扩展; 属性值上限是否实现; 伤害包中属性通道的标识.
+- [ ] 攻击侧各通道内部的取整规则; 伤害包通道字段.
 - [ ] 招式数据模型的字段范围; 数据以代码注册还是数据包提供; 条件分支如何表达.
-- [ ] 刃中判定依据(武器中段判定体或按距离); 弹刀回执字段.
-- [ ] 冲击源字段格式; 本库动作被打断时的跨库协调方式.
+- [ ] 弹刀回执字段.
+- [ ] 冲击源字段格式.
 - [ ] 攻击侧事件接口清单与优先级; 受击侧事件回执接口.
 
 ### 既有性能 issue 候选优化方案
 
-- [ ] **3.1 事件驱动特殊判定**: 见切/GP/精确闪避/相杀不主动做碰撞箱重叠查询, 而是定义判定时间窗, 在窗口内监听怪物攻击命中(或即将命中)事件; 窗口外零开销. 适合"被怪物攻击打中时触发"的语义.
+- [ ] **3.1 事件驱动特殊判定**: 特殊判定不主动做碰撞箱重叠查询, 而是定义判定时间窗, 并在使用端激活后于窗口内监听怪物攻击命中(或即将命中)事件; 窗口外零开销. 适合"被怪物攻击打中时触发"的语义.
 - [ ] **3.2 粗筛到精筛**: 主动攻击碰撞先用攻击者周围 AABB 或距离平方粗筛候选实体, 再对候选集做精确判定; 仅查服务端存活且可受击的实体.
 - [ ] **3.3 扫掠体与单次命中集合**: 用本段攻击的扫掠形状(扫掠球/胶囊/AABB)做一次查询替代逐帧纯重叠检测, 并记录每段已命中的目标防止重复命中.
 - [ ] **3.4 缓存与节流**: 按 tick 缓存攻击者周围实体列表; 判定统一在服务端 tick 的固定阶段调度; 客户端只负责表现(动作、特效、卡肉表现).
@@ -27,9 +25,7 @@
 
 ### 跨库衔接待定
 
-- [ ] **S2-R 范围伤害部位判定细节(本库)**: 哪些范围伤害类型使用弱点优先, 哪些使用距离优先; 距离优先的基准点; 肉质或距离并列时的取舍规则; 范围伤害策略选择 API 的签名(伤害类型与策略绑定, 自定义策略).
-- [ ] **S6-R 玩家状态值 API 细节(剩余, Somatics-Core)**: 已裁定(2026-12-22): 数值类型为整数, 支持临时上限修正, 提供固定值与百分比修正器; 仍待定: 初始值, 上限, 消耗与恢复规则, 变更事件, 同步与持久化; 具体状态值(耐力, 翔虫等)由使用方注册.
-- [ ] **S7-R 受击响应窗口归属边界(跨库, 待裁定; 格挡/防御体系已归本库)**: 2026-12-22 分工裁定: 格挡/防御体系(普通格挡, 精准防御, 自动格挡, 防御性能/防御强化等武器动作与判定窗口)归 MotionValue 本库. 仍待裁定: 见切, GP, 精确闪避, 相杀与霸体/无敌帧等其余受击响应窗口与默认效果是否归 Somatics-Core(本库只保留动作/招式窗口声明与攻击输出), 还是本库保留窗口, 由 Somatics-Core 执行减伤/无效化并回执结果. 复用参考: Dragon-Motion 的 `WeaponPlugin.defend(...)` 与 `HunterDefenseEventPre/Post/Triggered/Outcome` 生命周期.
+- [ ] **S6-R 玩家状态值 API 细节(剩余, Somatics-Core)**: 变更事件, 同步与持久化.
 
 ### Curios API 依赖、单武器战斗与技能系统
 
@@ -73,9 +69,9 @@
 ### 武器机制扩展 API 待定
 
 - [ ] API 命名, 签名, 包归属与最终类/接口数量; 是否接受 analysis.md「武器机制扩展 API 草案」中的合并(例如将 RiderDamageApi 作为 Effect 子类型, 将 ChargeApi/ChannelApi 并入 ActionRuntimeApi 的内部组件).
-- [ ] ActionWindowApi/ReactionApi 与 design.md 特殊判定(见切/GP/精确闪避/相杀)的关系: 是替换为统一窗口模型还是保留四个命名预设在其上实现; 多窗口优先级与冲突规则.
+- [ ] ActionWindowApi/ReactionApi 与 design.md 特殊判定通用 API 的关系(统一窗口模型)以及多窗口优先级与冲突规则.
 - [ ] Trigger/Condition/Effect 与技能系统 C4-C13 的关系: 是否共用同一套触发器与效果模型, 以及技能定义与招式效果定义的边界.
-- [ ] 跨库职责接口: 攻击侧输出与受击侧结算之间的接口字段, 事件顺序与跨库入口; 受击响应窗口边界见 S7-R.
+- [ ] 跨库职责接口: 攻击侧输出与受击侧结算之间的接口字段, 事件顺序与跨库入口.
 - [ ] 服务端与客户端边界: 窗口, 蓄力, 通道, 冷却, 状态的客户端只读快照字段; 输入意图校验; 投射物/区域/附属实体的生成与同步策略; 持久化范围(重登, 切维度, 死亡).
 - [ ] G21 集中模式细则: 哪些强化态声明支持集中模式; 集中模式的具体效果(方向修正/瞄准辅助/派生变化/资源消耗等); 启用与退出按键; 是否与狩猎模式按键冲突.
 - [ ] CompanionApi 是否本次纳入还是推迟到操虫棍实现阶段; 附属实体采用原版实体还是自定义持久化实体, 以及其伤害与采集入口.
@@ -96,7 +92,7 @@
 - `WeaponPlugin`: 服务端武器插件接口(`id`/`controls`/`selected`/`step`/`afterMovement`/`close`/`defend`); 每次 tick 一步, 每次接触一次结算; 由 `ContentModules`/`ContentModulesWeapon` 注册并安装. 作为武器插件与服务端结算模型的复用基线.
 - `EquipmentDefinition(id, source, weaponType, ruleset)`: 外观来源, 武器类型与作品规则分离; `WeaponCategory` 现有 LONGSWORD/GREAT_SWORD/DUAL_BLADES/SWITCH_AXE; 作为装备与武器静态特性注册的复用基线.
 - `WeaponVariants`/`WeaponVariantBases`/`WeaponPacks`: 武器包 ZIP 注册, 以原型继承数值, 服务端重载用 PackStats 合并后同步客户端; 作为武器包与动态注册的复用基线.
-- 伤害与防御事件: `HunterDamageEventHit(player, target, source, contact, raw, element, elementDamage, affinityMultiplier)` 与 `HunterDamageEventPre/Post` 作为攻击侧伤害包与事件模板; `WeaponPlugin.defend(ServerPlayer, DamageSource, float): double` 与 `HunterDefenseEventPre/Post/Triggered/Outcome` 作为 S7-R 受击响应窗口的现有参考实现(现位于 Hunter 侧; 格挡/防御体系已裁定归本库, 其余窗口归属见 S7-R).
+- 伤害与防御事件: `HunterDamageEventHit(player, target, source, contact, raw, element, elementDamage, affinityMultiplier)` 与 `HunterDamageEventPre/Post` 作为攻击侧伤害包与事件模板; `WeaponPlugin.defend(ServerPlayer, DamageSource, float): double` 与 `HunterDefenseEventPre/Post/Triggered/Outcome` 作为受击响应窗口的现有参考实现(现位于 Hunter 侧; 格挡/防御体系已裁定归本库, 特殊判定由本库通用 API 承接).
 
 #### 怪物注册与承伤(归 Somatics-Core, 本库读取其接口)
 
