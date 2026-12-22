@@ -25,7 +25,6 @@
 
 ### 跨库衔接待定
 
-- [ ] **S6-R 玩家状态值 API 细节(剩余, Somatics-Core)**: 变更事件, 同步与持久化.
 
 ### Curios API 依赖、单武器战斗与技能系统
 
@@ -68,7 +67,7 @@
 
 ### 武器机制扩展 API 待定
 
-- [ ] API 命名, 签名, 包归属与最终类/接口数量; 是否接受 analysis.md「武器机制扩展 API 草案」中的合并(例如将 RiderDamageApi 作为 Effect 子类型, 将 ChargeApi/ChannelApi 并入 ActionRuntimeApi 的内部组件).
+- [ ] 武器 API 签名, 包归属与最终类/接口数量; 是否接受 analysis.md「武器机制扩展 API 草案」中的合并(例如将 RiderDamageApi 作为 Effect 子类型, 将 ChargeApi/ChannelApi 并入 ActionRuntimeApi 的内部组件).
 - [ ] ActionWindowApi/ReactionApi 与 design.md 特殊判定通用 API 的关系(统一窗口模型)以及多窗口优先级与冲突规则.
 - [ ] Trigger/Condition/Effect 与技能系统 C4-C13 的关系: 是否共用同一套触发器与效果模型, 以及技能定义与招式效果定义的边界.
 - [ ] 跨库职责接口: 攻击侧输出与受击侧结算之间的接口字段, 事件顺序与跨库入口.
