@@ -28,22 +28,8 @@
 ### 跨库衔接待定
 
 - [ ] **S2-R 范围伤害部位判定细节(本库)**: 哪些范围伤害类型使用弱点优先, 哪些使用距离优先; 距离优先的基准点; 肉质或距离并列时的取舍规则; 范围伤害策略选择 API 的签名(伤害类型与策略绑定, 自定义策略).
-- [ ] **S1-R 默认肉质(Somatics-Core)**: Somatics-Core 肉质表中未匹配 DamageType 标签或未配置该伤害类型时使用的默认肉质取值(建议 100).
-- [ ] **S4-R 状态系统扩展点(Somatics-Core)**: 具体状态不由两库注册; Somatics-Core 的状态注册与管理 API 需暴露哪些扩展点(状态定义字段, 回调, 与状态事件的配合)待其一侧定; 本库不内置具体状态与效果.
-- [ ] **S6-R 玩家状态值 API 细节(Somatics-Core)**: 注册定义字段(数值类型, 初始值, 上限, 消耗与恢复规则, 变更事件, 同步与持久化); 具体状态值(耐力, 翔虫等)由使用方注册.
-- [ ] **S7-R 受击响应窗口归属边界(跨库, 待裁定)**: 见切, GP, 精确闪避, 相杀与普通格挡/霸体/无敌帧等受击响应存在于攻击判定完成并输出攻击力之后; 但判定窗口挂载在招式与玩家动作上, 且 design.md 现将其列入本库「特殊判定」. 待裁定: 这些受击响应窗口与默认效果是否归 Somatics-Core(本库只保留动作/招式窗口声明与攻击输出), 还是本库保留窗口, 由 Somatics-Core 执行减伤/无效化并回执结果. 复用参考: Dragon-Motion 的 `WeaponPlugin.defend(...)` 与 `HunterDefenseEventPre/Post/Triggered/Outcome` 生命周期.
-
-### 武器招式资源 API 待细化
-
-**复用基线**: 本节待细化先对照 Dragon-Motion 的 `WeaponModule`/`WeaponBehavior`/`WeaponPlugin`/`EquipmentDefinition`/`WeaponVariants` 与武器包机制, 优先复用现有接口; 详见文末「Dragon-Motion 复用对照」.
-
-**待细化**:
-- [ ] **W1 通用框架**: 3 个 API 类型的类与接口命名, 签名; WeaponResourceDefinition 与 WeaponResourceProfile 的字段; 三种视图是否共用同一资源 id (如属性瓶同时需要瓶种选择与储量时如何组合); 资源间依赖与初始化.
-- [ ] **W2 数值槽视图(Meter)**: 数值类型(整数或浮点), 上下限, 阶段或等级阈值及其绑定字段; 阶段变化与衰减规则由定义, 招式数据还是事件实现; 哪些资源用 Meter (气刃, 属性瓶储量等).
-- [ ] **W3 选择装填视图(Loadout)**: 选项定义(弩子弹, 弓瓶, 瓶种等)及类别校验; 选项对应物品或 NBT 的提供方式; 每个武器 Item 可用选项集合的注册方式; 初始选项, 数量或容量模型, 装填, 切换, 卸载与消耗接口; 与射击或攻击招式的衔接.
-- [ ] **W4 序列视图(Sequence)**: 狩猎笛默认存在旋律设计与两种演奏模式(2dos / 世界与荒野)见 design.md; 待细化: 音符定义与每个狩猎笛 Item 可打出的音符集合; 旋律或曲目定义(音符序列长度, 顺序, 重复, 特殊音符), 匹配窗口与演奏队列上限; 旋律是否按武器 Item 白名单限制; 多旋律并存, 刷新与结束规则; 团队作用范围与效果注册方式; 重奏/安可队列与延长规则; 响玉/回声泡区域效果; 相杀旋律; 奏击的判定与插入规则.
-- [ ] **W5 资源状态生命周期**: 作用域按玩家还是按武器 ItemStack 保存; 切换武器, 切槽, 死亡或重进时是否保留; 持久化与客户端同步字段; 资源变化与伤害/命中/招式事件的同 tick 结算顺序.
-- [ ] **W6 具体资源映射样例**: 气刃->Meter; 弩子弹与弓瓶->Loadout(装填量可按需配 Meter 或并入 Loadout 数量); 瓶种->Loadout, 瓶储量->Meter; 狩猎笛旋律->Sequence; 仅作为 API 适配说明, 具体内容不由本库注册.
+- [ ] **S6-R 玩家状态值 API 细节(剩余, Somatics-Core)**: 已裁定(2026-12-22): 数值类型为整数, 支持临时上限修正, 提供固定值与百分比修正器; 仍待定: 初始值, 上限, 消耗与恢复规则, 变更事件, 同步与持久化; 具体状态值(耐力, 翔虫等)由使用方注册.
+- [ ] **S7-R 受击响应窗口归属边界(跨库, 待裁定; 格挡/防御体系已归本库)**: 2026-12-22 分工裁定: 格挡/防御体系(普通格挡, 精准防御, 自动格挡, 防御性能/防御强化等武器动作与判定窗口)归 MotionValue 本库. 仍待裁定: 见切, GP, 精确闪避, 相杀与霸体/无敌帧等其余受击响应窗口与默认效果是否归 Somatics-Core(本库只保留动作/招式窗口声明与攻击输出), 还是本库保留窗口, 由 Somatics-Core 执行减伤/无效化并回执结果. 复用参考: Dragon-Motion 的 `WeaponPlugin.defend(...)` 与 `HunterDefenseEventPre/Post/Triggered/Outcome` 生命周期.
 
 ### Curios API 依赖、单武器战斗与技能系统
 
@@ -64,7 +50,7 @@
 - [ ] **C5 触发与判定**: 需要哪些触发事件源(MotionValue 命中/伤害/会心/特殊判定/闪避/派生/武器资源; Somatics-Core 状态与玩家状态值; 玩家血量/受击等), 条件与效果扩展点如何注册, 同事件多技能的排序与冲突.
 - [ ] **C6 装备携带技能**: 装备自带技能(武器/护甲/手持/副手等)与 Curios 饰品技能如何统一为技能来源; 物品上的技能数据存储位置与注册方式; 随机词条/强化等级等实例差异是否支持; 来源卸下/替换/破损时技能清理与刷新.
 - [ ] **C7 饰品槽位**: 饰品是否要求放入 Curios 槽位; 若需要, 本库自带哪些槽位 id/数量/校验标签及对应 `curios/slots` 与 `curios/entities` 数据; 是否复用整合包或其它模组的槽位.
-- [ ] **C8 玩家性能强化**: 强化的具体玩家属性清单(原版 Attribute 如最大生命/移速/攻击力; Somatics-Core 玩家状态值如耐力上限/消耗/恢复, 翔虫; MotionValue 玩家侧数值); 原版 Attribute 走 AttributeModifier, Somatics-Core 玩家状态值是否需要新增固定值/百分比修正器 API.
+- [ ] **C8 玩家性能强化**: 强化的具体玩家属性清单(原版 Attribute 如最大生命/移速/攻击力; Somatics-Core 玩家状态值如耐力上限/消耗/恢复, 翔虫; MotionValue 玩家侧数值); 原版 Attribute 走 AttributeModifier; Somatics-Core 已提供玩家状态值的固定值与百分比修正器(含临时上限修正, 2026-12-22 裁定), 具体实时改变由 MotionValue 封装、使用端填入数值; 仍待裁定具体属性清单与技能映射.
 - [ ] **C9 武器性能强化**: 强化的具体手持武器属性(面板攻击/武器倍率/动作值/属性补正/异常补正/会心/斩味消耗/硬直倍率/特殊判定窗口等); 与强化态通用数值结构的关系; 修正器叠加/取整/优先级与伤害管线的作用时点.
 - [ ] **C10 技能效果范围**: 是否只做数值强化(被动/临时增益), 还是也允许技能施加状态, 霸体, 冲击, 回复, 特殊判定, 赋予招式, 改变玩家状态值等; 主动与被动技能是否都支持; 目标是自己/队友/怪物.
 - [ ] **C11 运行时状态**: 技能冷却/层数/持续时间/内置冷却的存储位置与作用域(玩家或武器 ItemStack); 下线/切维度/死亡/脱战是否保留; 服务端权威与客户端同步; 是否需要 HUD/提示 API 或只提供给使用方数据.
@@ -94,6 +80,7 @@
 - [ ] G21 集中模式细则: 哪些强化态声明支持集中模式; 集中模式的具体效果(方向修正/瞄准辅助/派生变化/资源消耗等); 启用与退出按键; 是否与狩猎模式按键冲突.
 - [ ] CompanionApi 是否本次纳入还是推迟到操虫棍实现阶段; 附属实体采用原版实体还是自定义持久化实体, 以及其伤害与采集入口.
 - [ ] 各统计量的取整, 结算顺序, 优先级与事件可改写字段.
+- [ ] **强化态 API 细化**: 等级型与布尔型强化态定义的类与签名; 等级/层数与通用数值结构的绑定; 布尔标记再次点亮倒计时与到期是否熄灭的配置形式; 进入条件扩展接口; 强化态进入/退出及等级变化, 标记点亮/刷新/熄灭/到期事件清单.
 
 ## 参考资料
 
@@ -104,12 +91,12 @@
 
 #### 武器注册与武器包(本库优先复用)
 
-- `WeaponModule(ContentId id, Map<ContentId, ActionDefinition> actions, ComboTable combos, Supplier<WeaponBehavior> factory)`: 登记一种武器的动作目录与行为工厂; 动作目录不可变并校验所有派生目标存在; 每次创建行为返回新实例. 作为招式/攻击者注册与 W1-W6 的复用基线.
+- `WeaponModule(ContentId id, Map<ContentId, ActionDefinition> actions, ComboTable combos, Supplier<WeaponBehavior> factory)`: 登记一种武器的动作目录与行为工厂; 动作目录不可变并校验所有派生目标存在; 每次创建行为返回新实例. 作为招式/攻击者注册与武器资源设计的复用基线.
 - `WeaponBehavior`: 输入只返回提案(`propose`/`branches`/`initialState`/`acceptsState`/`prepareAction`/`continuation` 等), 核心确认前不扣资源, 不改世界, 不改武器状态; 作为动作运行时与武器状态契约的复用基线.
 - `WeaponPlugin`: 服务端武器插件接口(`id`/`controls`/`selected`/`step`/`afterMovement`/`close`/`defend`); 每次 tick 一步, 每次接触一次结算; 由 `ContentModules`/`ContentModulesWeapon` 注册并安装. 作为武器插件与服务端结算模型的复用基线.
 - `EquipmentDefinition(id, source, weaponType, ruleset)`: 外观来源, 武器类型与作品规则分离; `WeaponCategory` 现有 LONGSWORD/GREAT_SWORD/DUAL_BLADES/SWITCH_AXE; 作为装备与武器静态特性注册的复用基线.
 - `WeaponVariants`/`WeaponVariantBases`/`WeaponPacks`: 武器包 ZIP 注册, 以原型继承数值, 服务端重载用 PackStats 合并后同步客户端; 作为武器包与动态注册的复用基线.
-- 伤害与防御事件: `HunterDamageEventHit(player, target, source, contact, raw, element, elementDamage, affinityMultiplier)` 与 `HunterDamageEventPre/Post` 作为攻击侧伤害包与事件模板; `WeaponPlugin.defend(ServerPlayer, DamageSource, float): double` 与 `HunterDefenseEventPre/Post/Triggered/Outcome` 作为 S7-R 受击响应窗口的现有参考实现(现位于 Hunter 侧, 拆分时评估保留本库窗口还是移交 Somatics-Core 执行).
+- 伤害与防御事件: `HunterDamageEventHit(player, target, source, contact, raw, element, elementDamage, affinityMultiplier)` 与 `HunterDamageEventPre/Post` 作为攻击侧伤害包与事件模板; `WeaponPlugin.defend(ServerPlayer, DamageSource, float): double` 与 `HunterDefenseEventPre/Post/Triggered/Outcome` 作为 S7-R 受击响应窗口的现有参考实现(现位于 Hunter 侧; 格挡/防御体系已裁定归本库, 其余窗口归属见 S7-R).
 
 #### 怪物注册与承伤(归 Somatics-Core, 本库读取其接口)
 
