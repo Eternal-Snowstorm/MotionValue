@@ -1,4 +1,4 @@
-package top.mchara233.motion_value;
+package dev.celestiacraft.motion_value;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
