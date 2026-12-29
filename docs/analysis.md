@@ -313,3 +313,54 @@
 - 玩家状态值: 玩家状态变更的事件, 同步与持久化由本库 API 提供; design.md 的耐力, 运行时服务玩家状态值与跨库衔接条文补充此点; S6-R 已全部裁定并移出 open_issues.md。
 - 武器 API 命名: 暂时使用 analysis.md「武器机制扩展 API 草案」中的建议命名; design.md「API 草案」已注明暂用建议命名; open_issues.md「武器机制扩展 API 待定」首条去掉 API 命名, 保留签名, 包归属, 最终类/接口数量与是否接受草案合并的待定。
 - 特殊判定判定逻辑: 常规特殊判定在激活的判定时间内玩家本体受击即可判定; GP 类判定为有角度限制的防御判定, 从 GP 角度以外方向来的攻击判定不成功; 直接封装 Minecraft 原版盾牌的防御判定与防御成功事件调用. design.md 的特殊判定通用 API 与运行时服务 API 条文已补充; S7-R 因此全部裁定, 已从 open_issues.md 移出并清理其对 design.md 定界标准、跨库职责接口与 Dragon-Motion 复用对照的引用; open_issues.md 的 ActionWindowApi/ReactionApi 条目仍保留其与统一窗口模型关系及多窗口优先级/冲突规则的未决事项。
+
+### 攻击侧浮点运算、冲击源与 Somatics-Core 依赖裁定分析
+
+- 前置依赖: build.gradle 配置 implementation files('libs/somatics_core-1.0.0.jar'); 该 jar 为 Forge 1.20.1 的 Somatics-Core 1.0.0 成品 mod, 类名为 official mappings, 包路径 top.matcha.somatics.*; 已阅读 API 使用指南并用 javap 核对 DamagePacket, DamageChannelEntry, DamageChannelRegistry, ImpactSpec, DamageFlag, ChannelReceipt 等签名.
+- 攻击侧取整规则: 确认采用浮点运算; 物理, 属性通道及各中间修正均保持浮点, 不做逐步取整; 传入 Somatics-Core DamagePacket 的通道原始伤害为 float; 受击结算的最终整数伤害与分通道最终整数由 Somatics-Core 计算并回执. design.md 基础伤害与通道补充取整条文; open_issues.md 移除攻击侧取整规则, 仅保留伤害包通道字段.
+- 冲击源字段格式: 维持推荐方案的五级冲击硬直参数表(每级整数 tick 硬直时长与位移量)作为攻击侧配置与求解结构; 读取 Somatics-Core API 指南后按真实契约适配: DamagePacket.impact 为单级的 ImpactSpec(ImpactLevel level, int staggerTicks, Vec3 knockback[, ResourceLocation kind]), 五级中打断/后仰/坐倒/击倒/击飞分别对应 INTERRUPT/STAGGER/SIT_DOWN/KNOCKDOWN/LAUNCH; 命中时按本次冲击等级从五级表取出硬直时长(整数 tick)与位移量并冻结为 ImpactSpec 传入 DamagePacket, 受击方霸体比较与硬直执行由 Somatics-Core 承载. design.md 冲击源参数条文已更新; open_issues.md 移除冲击源字段格式条目.
+- 伤害包通道字段: 直接采用 Somatics-Core 的 `DamagePacket` 与 `DamageChannelEntry`, 不另建第二套通道结构与属性种类注册表. 通道条目五字段: `channelId` (DamageChannelRegistry 注册 id, 同包内至少一项且唯一), `rawDamage` (float, 攻击侧原始伤害, 有限非负), `damageTypeTag` (肉质查表标签), `elementId` (可空, 物理必须为 null, 仅元素通道使用), `flags` (DamageFlag 集合: IGNORE_HITZONE, IGNORE_DEFENSE, IGNORE_RESISTANCE, IGNORE_SHIELD, FIXED, PERCENT_MAX_HEALTH). 固定伤害使用 FIXED 标志, 按最大生命百分比伤害使用 PERCENT_MAX_HEALTH 标志, 二者互斥; 物理与元素通道共用统一通道条目; 属性种类与自定义通道由使用方通过 DamageChannelRegistry 扩展注册, MotionValue 只在攻击侧计算后填充 Somatics-Core 既有字段. design.md 的基础伤害与通道, 属性与异常, 伤害交接条文已更新; open_issues.md 已移出伤害包通道字段条目.
+
+### 招式数据模型、注册方式与条件分支原型沿用裁定分析（已被后续裁定推翻，仅作对照）
+
+> 说明: 本节曾按原型方案写入裁定; 用户后续裁定原型方案不好用, 三项改回推荐方案执行. 最终裁定见文末「招式数据三项最终裁定（推荐方案）」与「攻击侧事件、受击回执与特殊判定性能裁定分析」.
+
+- 参照原型: D:\github_repos\Dragon-Motion, commit 7bde177. 核对了 addition/hunter 下的 ActionDefinition, ActionDefinitionBranch, ActionDefinitionTurnWindow, ActionEvent(Move/Turn/Strike/Sweep/Cue), ComboTable, WeaponModule, WeaponBehavior, ContentModules 与各武器注册类.
+- 招式数据模型: 原型 ActionDefinition 是不可变动作定义, 字段为 id, durationTicks(20Hz逻辑tick, 可为小数), priority(0..100), costs(Map<ContentId,Double>), controls(Set<ControlChannel>), events(List<ActionEvent>: Move/Turn/Strike/Sweep/Cue), branches(List<ActionDefinitionBranch>: command,targetAction,fromTick,untilTick,bufferTicks), sustainedInput(Optional<ContentId>), turnWindows, completionTargets, reactionTargets; 同刻事件顺序为转向, 位移, 命中判定, 音画提示; 构造时校验目标引用与事件/成本/分支等预算. 另有 ComboTable(starters, recoveryTicks, idleReactions) 与 WeaponModule(id, actions, combos, Supplier<WeaponBehavior>) 及 WeaponBehavior 生命周期钩子. 原型有实现, 因此按原型方案采用其动作骨架, 而不是泛化的扁平或纯数据模型; MotionValue 的攻击数值字段作为 Strike/Sweep 的攻击载荷扩展保留, 武器专属数据由使用方提供.
+- 注册方式: 原型武器, 招式与模块均为代码注册 (ContentModules 静态列表, 武器 Registration 类, HunterEngine.registerWeapon 等), ActionDefinition/ComboTable/WeaponModule 在 Java 中构造; 个别武器通过 getResourceAsStream 读取内嵌 assets JSON (如 greatsword_combat.json, action_motion.json, piercing_bind_shell.json) 仅作为武器内部适配数据; 未发现通用数据包招式注册或动作重载加载器 (只有客户端动画/资源的重载监听). 因此采用原型方案: 招式, 连段, 武器模块以代码注册为主, 不提供通用数据包招式注册格式.
+- 条件分支: 原型未提供通用声明式条件树或数据包表达式; ActionDefinitionBranch 仅声明候选分支的命令, 目标, 起止时间与预输入缓冲; WeaponBehavior.branches(actor,currentAction) 按只读 ActorSnapshot 从当前动作已声明的分支中筛选当前可用子集, 且不能临时新增窗口或目标; prepareAction 返回空表示不满足状态条件, acceptsState/continuation/afterHit 等钩子按快照判定; GreatswordGraph.conditionMatches 读取的是原作提取的内嵌 JSON 条件(CmdType 等), 属大剑专属适配代码, 不是库级条件契约. 因此采用原型方案: 条件分支由代码钩子(propose, branches, prepareAction, acceptsState 等)与声明式候选分支窗口共同表达, 由核心校验后提交, 不提供声明式条件树.
+- 已将三项裁定写入 design.md 的招式数据, 数据与注册 API, 派生模式与强化态条文; open_issues.md 移出招式数据模型字段范围, 注册方式与条件分支条目.
+
+### 招式数据三项最终裁定（推荐方案）
+
+- 用户裁定: 第二轮沿用 Dragon-Motion 原型的方案不好用, 改按推荐方案执行. 之前原型沿用分析仅作对照保留, 最终以本节为准.
+- 招式数据模型字段范围: 采用推荐方案 B 分层组合模型. 公共基础层含招式 id, 所属攻击者(玩家武器或怪物), 类型, 模式与强化态需求, 资源消耗与冷却等; 动作层含动作时长, 判定窗口与动作窗口, 输入/蓄力/持续通道, 派生/取消/连携规则, 转向与位移等动作事件; 判定段列表每段含判定体积与形状, 判定窗口, 命中组与去重标签, 伤害参数(动作值, 属性补正, 异常补正, 伤害类型标签与伤害通道, 斩味/会心等适用修正, 卡肉时间, 心眼, 冲击等级与冲击源参数, 段数等); 效果引用层在命中/触发点引用代码注册的 Trigger/Condition/Effect 处理器 id; 扩展层由使用方以武器专属载荷承载(如太刀气刃槽增加, 盾斧瓶积蓄), 核心只存取不解析. 受击结算, 肉质与硬直执行不进招式数据; 动画/音效/粒子仅存引用 id.
+- 代码注册还是数据包提供: 采用推荐方案 C 双轨统一模型. 纯数据(基础字段, 动作层, 判定段, 数值, 条件变体等)可由代码注册或数据包 JSON 提供; 行为逻辑(判定算法, 修正器, 命中/效果处理器, 自定义条件求值器等)必须代码注册并以 id 引用; 两种来源进入同一注册表, 经同一校验/解析/重载得到同一不可变定义模型; 数据包只引用代码已注册的处理器 id, 不执行脚本; 数据包重载重建招式定义并保持 id, 校验失败条目报错并跳过.
+- 条件分支表达: 采用推荐方案 B 声明式条件树加有序变体. 招式提供基础值, 每个变体由条件组与该变体覆盖的参数集合组成; 按列表顺序首个条件成立者生效, 无匹配使用基础值. 叶节点覆盖资源比较, 强化态与等级, 蓄力等级, 模式, 冷却, 概率等; 组合节点支持与/或/非; 条件契约与 Trigger/Condition/Effect 共用同一套 Condition 模型; 条件作用于招式内部数值, 资源消耗/冷却与派生选择等, 服务端求值; 数据包只序列化条件树, 自定义条件节点仅通过代码注册的扩展节点接入; 受击效果由 Trigger/Condition/Effect 处理, 不写入条件树.
+
+### 攻击侧事件、受击回执与特殊判定性能裁定分析
+
+- 攻击侧事件接口与优先级: 采纳推荐方案 A, 先按现有清单设计, 非必要不新增事件; 固定阶段顺序为动作生命周期事件 -> 命中前 -> 特殊判定成功/失败 -> 攻击侧伤害计算前 -> 修正器链 -> 攻击侧伤害计算后 -> 命中后(取得受击回执后); 阶段间顺序不可调整, 阶段内按整数 priority 降序, 同优先级按注册顺序, 取消后不再进入后续阶段; 攻击侧事件仅服务端触发. design.md 的补正与事件及事件与扩展点 API 已更新.
+- 受击侧回执: 采纳推荐方案 A, 直接复用 Somatics-Core 既有 HitReceipt 与受击侧事件, 不另建回执结构; 本库命中后事件仅包装原攻击上下文(原始 DamagePacket, 招式/hit/group 标识, 目标, 攻击者等)与原始 HitReceipt; finalDamage, 分通道结果, 命中部位, deflected 与有效肉质快照以 HitReceipt 为准, 本库不二次取整, 不要求受击侧新增专用事件. design.md 的伤害交接与事件与扩展点 API 已补充受击回执条文.
+
+### Curios 接入、狩猎模式输入与装饰品等级裁定分析
+
+- 用户裁定: 上一轮推荐整体执行并作补充修正; 槽位等级匹配置于怪物猎人式规则, 快速使用按当前方案写入. 本项目添加的武器无耐久值; 所有招数仅在覆盖原版操作的狩猎模式下启用, 因此不把与前提无关的细节写死.
+- Curios 源码核对: 本地 5.14.1+1.20.1 中 addTransientSlotModifiers/removeSlotModifiers 在槽位修饰器 map 上更新并在 Curios 自身 tick 末尾通过 getUpdatingInventories 发送 SPacketSyncModifiers; 临时修饰不序列化, 反序列化后消失, 必须由本库重算重施. 缩容路径 CurioStacksHandler.loseStacks 移除末尾槽位, 直接调用饰品 onUnequip 并将被移除物品排入 invalidStacks 由 handleInvalidStacks 返还玩家/掉落, 不经过 CurioUnequipEvent 的 canUnEquip 检查. Curios 不提供技能定义/触发器/效果引擎; 装饰品技能仍需本库技能系统承接.
+- Curios 数据与武器槽: 本库为强制前置(5.14.1+1.20.1 开发锁; 构建配置由用户执行), 自带武器槽 motion_value:hunting_weapon 与装饰品四等级槽位数据, 不内置通用饰品槽位. 武器槽 size=1 仅接受本库注册武器 Item, 不强制 ICurioItem/registerCurio; 武器在 Curios 槽内也可由本库按玩家重算提供装饰品槽位, 无需降级为独立物品栏槽位. 原型 Dragon-Motion 无 Curios 引用, 其 HuntingMode 依赖手持物品与持久化数据, 不复用; H9 移除.
+- 狩猎模式: 取消独立战斗状态与脱战计时, 狩猎模式即唯一战斗状态; 默认按键 B(可配置, 按一次切换), 不因伤害自动进退, 死亡/重生/切维度/重连后保持未激活. 武器槽 ItemStack 为唯一武器, 主手/副手/快捷栏不代替; 同一武器内模式与强化态切换允许; 激活期间禁止武器槽换装, 强制移除由服务端检测并退出; 退出时取消动作/蓄力/引导/窗口/位移等瞬态状态, 手动退出且武器仍在槽内时保留资源与强化态.
+- 输入覆盖: 狩猎模式不仅覆盖战斗操作, 也接管移动逻辑, 以怪物猎人系列为基准; W/A/S/D 为方向输入, 速度/加减速/转向约束/招式移动限制/根运动由武器与招式数据决定; 原版跳跃, 潜行, 疾跑不生效. 空格键改为闪避/翻滚输入, 翻滚方向/位移/后摇属于动作数据, 无敌帧仍由 Somatics-Core 承载; Shift/Ctrl 默认不作原版潜行/疾跑, 是否用作修饰键由模式或招式定义决定. 键盘 1-9 不再切换快捷栏选中槽位, 改为快速使用对应快捷栏格道具且不改变选中槽位; 仅限可直接使用的消耗品, 食物, 药剂与投掷物; 武器/盾牌/工具/可放置方块不触发; 空槽, 不可用或数量不足不触发; 鼠标滚轮在狩猎模式下也不切换快捷栏选中槽位; 使用由服务端校验和执行.
+- 装饰品槽位: 撤销上一轮按护甲来源拆五类的设计. 槽位由当前武器与四件护甲各自提供数个, 不按护甲类型分别. 每个槽位及装饰品均分 1-4 级, N 级槽位只接受等级不高于 N 的装饰品; Curios 侧按槽位等级设 motion_value:decoration_1 至 decoration_4 四类, 各类型数量为当前装备提供的该等级槽位总数; 这是等级匹配的承载方式, 不是按护甲类型拆分. 槽位数量由使用方 EquipmentDecorationProvider 按玩家/ItemStack/装备返回各等级数量, 本库汇总当前五件装备贡献; 使用每等级一个固定 ADDITION 的 transient 修饰器(UUID 按本库与等级确定)手动施加并重算, 不依赖 Curios SlotAttribute 自动读取; 禁止 clearSlotModifiers 误删其他模组修饰.
+- 缩容/重算: 更换或卸下任一装备只调整对应等级总数, 由 Curios 自动移除该等级末尾槽位并返还原玩家, 背包满时按原版规则掉落附近; 不提前手动搬移, 不按装备来源维护归属, 不允许饰品阻止装备卸下. 技能清理以槽位实际内容对账为准, 不假设 CurioChangeEvent/CurioUnequipEvent 被同步触发. 重算时机为登录, 重生, 切维度, Curios 重置, 数据包重载, 护甲装备变化, 武器槽 Curios 变化与使用方显式刷新; 重算幂等重施绝对数量; 临时修饰不持久化, 每次生命周期重新施加; 槽位数量由 Curios 自动同步, 狩猎模式状态由本库同步, 退出登录清理缓存.
+- 落盘结果: design.md 重写「狩猎模式与 Curios 集成」并更新 API/实现要点的 ActionRuntimeApi, HuntingModeApi, 武器槽查询, DecorationSlotApi, EquipmentDecorationProvider; analysis 追加本节; open_issues.md 移出 C1, C2, C3, C7, C12, C13 与 H1-H9, 未决由 23 条降至 8 条(C4, C5, C6, C8-C11, H10), 只剩技能系统与装饰品技能衔接.
+
+### 技能系统最终裁定分析
+
+- 用户裁定: 整体确认上一轮技能系统方案, 即装备技能只做被动与条件触发, 不做独立按键施放系统; 新增 SkillRegistry/SkillApi; 装备提供技能点并累加换算等级; 装备来源、触发器、效果、数值强化、运行时状态与装饰品衔接全部按推荐执行.
+- 原型对照与定位: 核对 Dragon-Motion 的 SkillRegistry 只是写死约八十项技能名称与等级上限的 Map, 不含技能定义、触发、条件、效果或运行时框架; 因此不沿用其技能表, 也不为原型的主动切换技能另建输入系统. 本库技能面向装备与装饰品携带的被动/条件触发能力, 按输入释放的主动能力继续由招式与动作系统承载; 全部装备技能仅在狩猎模式激活时生效.
+- 定义与注册(C4): SkillRegistry 注册不可变 SkillDefinition, 每级点数阈值与效果定义, 以及按 Item 注册的 EquipmentSkillProvider; SkillApi 提供服务端点数/有效等级/冷却/层数/持续时间/快照查询与刷新. 装备来源给的是技能点而非直接最终等级, 多来源累加后按阈值换算整数等级; 静态定义/阈值/数值/条件树/内置效果引用支持代码与数据包双轨, 行为逻辑仍代码注册 id; 物品 NBT/组件只保留随机词条或强化等级等紧凑来源数据, Provider 解析为技能点, 不在物品上复制定义或保存运行时状态, 避免 NBT 膨胀与副本不一致.
+- 装备来源与装饰品(H10, C6): 默认来源为 motion_value:hunting_weapon, 四件护甲, decoration_1..4 与其他 Curios 槽; 主手与副手默认不计, 避免狩猎模式下工具/消耗品成为常驻技能源, 使用方可显式接入附加来源. 防具/武器/装饰品/其他 Curios 饰品统一由 EquipmentSkillProvider 按玩家, ItemStack 与来源解析; 支持随机词条, 强化等级等实例差异. 装饰品的物品等级 1-4 只决定能进哪级 Curios 槽, 技能强度由装饰品自身定义的技能点决定; 同技能多来源累加. Curios 缩容直接调用 onUnequip 并绕过 CurioUnequipEvent 的 canUnequip, 所以技能清理不依赖该事件, 以实际槽位物品重算为准; 来源卸下/替换/缩容后仅移除失去的那部分点数与效果.
+- 触发与效果(C5, C10): 沿用唯一一套 Trigger/Condition/Effect 注册表与执行器, 不再另建技能引擎或独立 Forge 事件集. 触发点覆盖动作/翻滚等动作事件, 命中前/后, 会心, 弱点, 特殊判定, 武器资源与强化态/模式/技能等级变化, Somatics-Core 实体状态与玩家状态值变化及受击; 不开放通用每 tick 全量遍历, 周期效果走定时器或具名触发点. 同触发按 priority 降序, 同优先级注册顺序; 后置只读阶段不得改写已结算数据; 新攻击/新触发的效果带递归保护. Effect 可扩展, 内置追加伤害/修正器增减/SC 玩家状态值/SC 实体状态/回复/资源/开放反应窗口等; 目标选择器提供自身/触发者/触发目标/半径范围, 敌我筛选由使用方谓词决定, 因而可覆盖自身, 队友/附近玩家与怪物; 全部服务端执行.
+- 数值强化(C8, C9): 沿用 ModifierApi 与强化态同一套通用数值结构, 不引入技能专用修正器. 原版 Attribute 用 AttributeModifier, 每个技能固定 UUID, 等级变化时先移除旧修饰器再按新等级施加, 失效即移除, 避免重载叠加. 核对 SC PlayerStateValueApi: 已提供 addMaxModifier/removeMaxModifier(ModifierOperation, value, priority, durationTicks), 所以玩家状态值上限直接委托 SC 临时上限修正器; MV 发起的消耗/恢复在本库调用 SC 前按数值修正后的请求值计算, 不直接写 SC 内部状态. 武器可修正攻击力面板, 武器倍率, 动作值, 属性/异常补正, 会心/超会心, 斩味消耗, 硬直倍率, 特殊判定窗口, 蓄力/冷却等已定义键; 动作开始时快照动作参数/窗口/消耗, 每次命中伤害计算开始时取最新修正快照并在本次命中内稳定; 叠加阶段/取整/优先级沿用既有规则.
+- 运行时与生命周期(C11): 运行时状态以玩家 UUID + 技能 id 存服务端内存, 不写物品 NBT; 含冷却, 内置冷却, 层数, 持续时间与临时效果启用态; 有效点数, 等级与被动修正为派生结果. 手动退出狩猎模式撤销全部修正与临时效果, 清空层数/持续时间, 冷却保留并继续按服务端 tick 倒计时, 防止 B 键反复切换重置冷却; 重进按当前装备重算并重施. 技能等级归零或来源失效清除该技能全部运行时状态; 死亡/重生/切维度/退出登录清全部技能运行时状态; 数据包重载重建定义后对在线玩家重算, 保留 id 未变且仍有效技能的冷却/层数, 清除失效技能. 服务端权威, 客户端仅收只读快照(id/点数/有效等级/冷却/层数/剩余时间), 状态变化或粗粒度周期同步; 库只提供数据与查询, 不内置 HUD 外观.
+- 架构取舍: 不将 CooldownApi/StateApi/BuffApi 单列为顶层 API——战斗状态由 SC 状态系统承载, 数值增益由 ModifierApi 承载, 冷却属于技能/动作运行时内部状态; 不要求每个装备物品实现技能接口或把定义写入 NBT; 不新增第二套主动技能输入/事件执行栈, 避免与招式, 反应和 SC 状态系统重叠. design.md 新增「技能系统 API」并更新入口收敛, Effect 内置类型与共用规则; analysis 追加本节; open_issues.md 移出 C4, C5, C6, C8-C11 与 H10, 当前未决为 0 条(保留原有一条 [x] 弹刀裁定记录).

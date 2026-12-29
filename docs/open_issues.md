@@ -1,103 +1,23 @@
 # MotionValue 待裁定事项
 
-> 本文件只记录尚未裁定的内容; 已定稿设计见 [design.md](design.md).
+> 当前无未决事项; 已定稿设计见 [design.md](design.md). 下方 [x] 为保留下来的历史裁定记录.
 
 ## 待裁定
 
-- [ ] **特殊判定性能**: `特殊判定`的一系列判定若使用碰撞箱重叠进行判定的方案, 会非常消耗性能, 需要设计优化方案
-- [ ] **攻击段格挡去重的边界口径**: 哪些格挡/反应结果算作成功格挡并写入本段已格挡集合(普通格挡, 精准防御, GP, 自动格挡, 相杀等是否纳入, 由预设还是使用方声明); 玩家死亡或重生后是否清除其在本段的已格挡记录; 连段, 多段 AOE, 持续引导, 滞留判定体与投射物的段边界由招式数据如何声明; 与服务器 tick 末命中检测及扫掠体积的具体接入方式. (核心类名与包位置已确认: dev.celestiacraft.motion_value.api.attack 下的 AttackSegmentRuntime 与 AttackSegmentHandle.)
-
 ### 伤害计算与招式数据待定
 
-- [ ] 攻击侧各通道内部的取整规则; 伤害包通道字段.
-- [ ] 招式数据模型的字段范围; 数据以代码注册还是数据包提供; 条件分支如何表达.
 - [x] 弹刀回执与分工（2026-12-29 裁定）: 弹刀后攻击方反震硬直归 MotionValue; Somatics-Core 提供 `HitReceipt.deflected`/`DamageResultFlags.DEFLECTED` 回执与 DEFLECTION 阶段处理器接口, 不实现攻击侧硬直表; 详见 design.md「弹刀与攻击方硬直」. 本库自己的弹刀规则/反震动作字段仍按招式数据实现阶段确定.
-- [ ] 冲击源字段格式.
-- [ ] 攻击侧事件接口清单与优先级; 受击侧事件回执接口.
-
-### 命中反馈显示待定（2026-12-28）
-
-- [ ] 弱点阈值规则: 判定“击中弱点”按哪种通道肉质（物理主通道/所有物理通道/属性通道）与阈值（如不低于 45）判断; 不同武器, 招式或技能是否使用不同阈值; 是否由使用方注册弱点规则.
-- [ ] 暴击与弱点的表现口径: 负会心/超会心等不同暴击类型是否区分显示; 同时命中弱点和暴击时的组合样式与优先级.
-- [ ] 数值显示格式与聚合: 多通道是否只显示合计 finalDamage（默认）或分通道显示; 同一次结算中 0 伤害/免疫/被护盾完全吸收是否显示; 连续多段命中的飘字合并或逐段显示规则.
-- [ ] 客户端表现与反馈载荷的最终字段, 序号/去重, 飘字位置偏移/堆叠/持续时间/颜色/图标/字体等; 以及非玩家攻击者, 召唤物或环境来源是否或如何向某位玩家显示.
-- [ ] 是否需要客户端配置项或使用方样式注册接口, 以及反馈载荷在断线/重连与高并发命中下的顺序和丢失处理.
-
-### 既有性能 issue 候选优化方案
-
-- [ ] **3.1 事件驱动特殊判定**: 特殊判定不主动做碰撞箱重叠查询, 而是定义判定时间窗, 并在使用端激活后于窗口内监听怪物攻击命中(或即将命中)事件; 窗口外零开销. 适合"被怪物攻击打中时触发"的语义.
-- [ ] **3.2 粗筛到精筛**: 主动攻击碰撞先用攻击者周围 AABB 或距离平方粗筛候选实体, 再对候选集做精确判定; 仅查服务端存活且可受击的实体.
-- [x] **3.3 扫掠体与单次命中集合**: 用本段攻击的扫掠形状(扫掠球/胶囊/AABB)做一次查询替代逐帧纯重叠检测, 并记录每段已命中的目标防止重复命中. 已裁定(2026-12-27): 段实例同时记录已命中目标与已成功格挡的玩家 UUID; 详见 design.md「攻击段与格挡后目标去重」.
-- [ ] **3.4 缓存与节流**: 按 tick 缓存攻击者周围实体列表; 判定统一在服务端 tick 的固定阶段调度; 客户端只负责表现(动作、特效、卡肉表现).
-- [ ] **3.5 判定体数据化**: 判定体形状与关键帧由使用方在招式数据中给出, 便于预计算与复用.
-- [ ] **3.6 待裁定**: 上述方案的首选与组合方式.
-
-### 跨库衔接待定
-
-
-### Curios API 依赖、单武器战斗与技能系统
-
-**资料核实(Curios 1.20.x 分支, gradle.properties 版本 5.14.1+1.20.1, 目标 Forge 47.4.0, 许可证 LGPL-3.0)**:
-- Curios 定位为饰品/额外装备槽 API. 官方 README 明确: 默认只提供物品栏 GUI 与两个示例物品, 不提供任何内容; 默认没有给玩家任何可用槽位, 槽位按需创建. 饰品槽位通过数据包 `data/<ns>/curios/slots/*.json` (槽位类型定义) 与 `data/<ns>/curios/entities/*.json` (给实体分配槽位) 定义, 物品通过标签 (如 `data/curios/tags/items/...`) 或自定义校验器决定能放入哪些槽位.
-- CuriosApi 提供 getSlot(s), getEntitySlots, getItemStackSlots, getCuriosInventory, getCurio, registerCurio, getAttributeModifiers, addSlotModifier/addModifier 等; 饰品本体实现 ICurioItem 或注册 ICurio, 可实现 curioTick, onEquip, onUnequip, canEquip, canUnequip, getAttributeModifiers(SlotContext, UUID, ItemStack), writeSyncData/readSyncData, getDropRule 等.
-- 事件: CurioEquipEvent 与 CurioUnequipEvent 为 @HasResult (ALLOW/DEFAULT/DENY), 可拦截装备或卸下; CurioChangeEvent 在服务端变化被检测到后触发, 不可取消, 携带槽位类型, 索引, 原物品与新物品; CurioAttributeModifierEvent 可对饰品的属性修饰进行增删. Curios 自带饰品背包的存储与自身网络同步包.
-- Curios 不提供: 技能定义/注册表, 事件驱动判定与条件/效果引擎, 冷却/持续时间/层数, 装备自带技能的数据格式与扫描, 单武器战斗或武器切换限制. 其属性能力只覆盖原版 AttributeModifier, 不识别 MotionValue 的武器性能与自定义伤害管线.
-
-**可行性结论**: 依赖 Curios API 作为前置在技术与许可上可行, 但只能承担"饰品/额外装备槽 + 饰品来源适配 (以及可选的 vanilla AttributeModifier 路径)" 这一层; 单武器战斗规则与技能系统都必须由 MotionValue 自建. 装备自带技能不能只靠 Curios, 因为它只管理放入 Curios 槽位的物品, 不管理主手武器, 副手与护甲栏; 需本库自身的装备/物品来源层与物品技能数据格式. 当前项目 build.gradle 无 Curios 依赖; 单武器锁定与技能系统的规则仍为本文件待裁定内容.
-
-#### C 系列
-
-- [ ] **C1 战斗定义**: 战斗开始与结束的判定(进入战斗的触发, 脱战条件与计时, 死亡/重进/切维度/退出是否重置).
-- [ ] **C2 单武器范围**: 一把武器的判定粒度(Item 还是 ItemStack/NBT/槽位), 同一武器内的模式切换与强化态是否允许, 副手/消耗品/工具/原版或其它模组物品是否受限制, 战斗中是否禁止切换快捷栏/物品栏/丢弃/拾取.
-- [ ] **C3 单武器执行**: 是否由本库提供战斗状态与武器锁定 API 及事件; 是只在 MotionValue 的招式执行/命中 API 拒绝非当前武器, 还是同时拦截原版左键/右键/快捷栏切换(可能需事件或 mixin); 客户端提示与网络同步; 是否只提供事件供使用方限制.
-- [ ] **C4 技能定义与注册**: Skill API 的类与签名; 技能定义字段(触发事件, 条件, 效果, 数值, 持续时间, 冷却, 内置冷却, 层数上限, 刷新规则, 优先级); 技能由代码注册还是数据包/物品 NBT 定义.
-- [ ] **C5 触发与判定**: 需要哪些触发事件源(MotionValue 命中/伤害/会心/特殊判定/闪避/派生/武器资源; Somatics-Core 状态与玩家状态值; 玩家血量/受击等), 条件与效果扩展点如何注册, 同事件多技能的排序与冲突.
-- [ ] **C6 装备携带技能**: 装备自带技能(武器/护甲/手持/副手等)与 Curios 饰品技能如何统一为技能来源; 物品上的技能数据存储位置与注册方式; 随机词条/强化等级等实例差异是否支持; 来源卸下/替换/破损时技能清理与刷新.
-- [ ] **C7 饰品槽位**: 饰品是否要求放入 Curios 槽位; 若需要, 本库自带哪些槽位 id/数量/校验标签及对应 `curios/slots` 与 `curios/entities` 数据; 是否复用整合包或其它模组的槽位.
-- [ ] **C8 玩家性能强化**: 强化的具体玩家属性清单(原版 Attribute 如最大生命/移速/攻击力; Somatics-Core 玩家状态值如耐力上限/消耗/恢复, 翔虫; MotionValue 玩家侧数值); 原版 Attribute 走 AttributeModifier; Somatics-Core 已提供玩家状态值的固定值与百分比修正器(含临时上限修正, 2026-12-22 裁定), 具体实时改变由 MotionValue 封装、使用端填入数值; 仍待裁定具体属性清单与技能映射.
-- [ ] **C9 武器性能强化**: 强化的具体手持武器属性(面板攻击/武器倍率/动作值/属性补正/异常补正/会心/斩味消耗/硬直倍率/特殊判定窗口等); 与强化态通用数值结构的关系; 修正器叠加/取整/优先级与伤害管线的作用时点.
-- [ ] **C10 技能效果范围**: 是否只做数值强化(被动/临时增益), 还是也允许技能施加状态, 霸体, 冲击, 回复, 特殊判定, 赋予招式, 改变玩家状态值等; 主动与被动技能是否都支持; 目标是自己/队友/怪物.
-- [ ] **C11 运行时状态**: 技能冷却/层数/持续时间/内置冷却的存储位置与作用域(玩家或武器 ItemStack); 下线/切维度/死亡/脱战是否保留; 服务端权威与客户端同步; 是否需要 HUD/提示 API 或只提供给使用方数据.
-- [ ] **C12 Curios 前置接入**: 是否确认为 MotionValue 强制前置(编译期 API + 运行期); Curios 版本锁定(1.20.1 可用 5.14.1+1.20.1); 饰品槽位数据由本库提供还是由整合包提供; GeckoLib 等其它前置的最终清单; 由用户在 Gradle 与 mods.toml 配置(按 AGENTS 构建配置不由代理执行).
-- [ ] **C13 测试验收**: Curios 槽位分配与饰品穿脱同步, 技能触发与数值修正, 单武器锁定边界(切换/死亡/重进/维度)的验收清单在实现阶段补.
-
-#### H 系列
-
-- [ ] **H1 武器槽定义**: 槽位 id 与显示名, 图标, 排序; 显式 size=1; 校验标签或校验器仅接受本库注册的武器 Item (是否排除其它模组/原版武器); 武器 Item 以 ICurioItem 实现还是 registerCurio 注册; 槽位与玩家实体分配数据的提供方(本库 datapack 还是整合包).
-- [ ] **H2 狩猎模式状态机**: 默认按键与是否可配置; 切换还是按住; 激活条件(武器槽有有效武器, 是否限制只能在非战斗/安全状态激活); 退出条件(再次按键, 武器被取走或替换, 死亡, 重生, 切维度, 脱战, 下线)及各自是否清空模式; 失败提示.
-- [ ] **H3 单武器锁定与模式关系**: 战斗开始/结束是否等同于狩猎模式激活/退出; 战斗中 CurioEquipEvent/CurioUnequipEvent 是否取消对武器槽的改动; 战斗中是否禁止主手使用其它武器与工具/消耗品; 攻击时使用的武器数据与手持物品关系; 原型 mod 的具体实现行为需读取原型代码或由用户说明后迁移.
-- [ ] **H4 装饰品槽位绑定模型**: Curios 槽位按单一共享类型管理(缩容从末尾删槽, 不能区分哪件装备贡献)还是按装备来源拆分槽位类型(如武器/头/胸/腿/脚)或按来源记账; MH 式装饰品等级与孔位是否通过 Curios 槽位校验器/标签实现; 如何确保脱下某件装备只卸下该装备对应的装饰品.
-- [ ] **H5 槽位数来源与施加方式**: 每个武器/护甲的装饰品槽位数量由使用方以何种形式提供(Item 注册, ItemStack NBT, EquipmentDecorationProvider); 武器在 Curios 槽内与护甲在 vanilla 装备槽内, 是复用 Curios 自动读取 SlotAttribute 属性修饰(LivingEquipmentChangeEvent 与 Curios item tick)还是由 DecorationSlotApi 统一手动 addTransientSlotModifiers/removeSlotModifiers; 每件装备修饰器 UUID 与顺序, 固定值还是百分比槽位修饰.
-- [ ] **H6 缩容与装饰品卸下**: 缩容时移除哪些索引的装饰品; 是否在缩减前主动将对应装饰品从 Curios 卸下并归还背包或掉落; 背包已满时掉落位置; 卸下时触发的 CurioChangeEvent/CurioUnequipEvent 与技能移除; 装备无法卸下或装饰品无法移出时是否允许取消卸下装备.
-- [ ] **H7 重算与同步时机**: 登录, 重生, 切维度, Curios 重置, 装备变化, 武器槽物品 NBT 变化, 升级改造, 数据包 reload 时如何重算; 服务端权威与客户端同步; 手动槽位修饰是否随 Curios 同步包同步, 是否需要强制刷新或重挂; 跨维度/重登后的 transient 修饰持久化与恢复.
-- [ ] **H8 Curios 前置细节**: Curios 版本锁定(1.20.1 可用 5.14.1+1.20.1, 待确认); 硬前置声明与运行配置 mixin remap; 本库是否自带 CuriosDataProvider/datapack 槽位数据; 其它前置(GeckoLib)最终清单.
-- [ ] **H9 原型复用**: 原型 mod 中狩猎模式, 武器槽, 状态同步与锁定的实现细节尚未读取; 需要原型代码位置或行为说明后对照本库 API-only 原则拆分为注册, 判定与事件.
-- [ ] **H10 装饰品技能衔接**: 装饰品本身携带技能的数据格式, 生效/移除时机与 H4-H6 的装饰品卸下联动; 与前 C4-C6, C10 技能定义合并设计.
-
-### 武器机制扩展 API 待定
-
-- [ ] 武器 API 签名, 包归属与最终类/接口数量; 是否接受 analysis.md「武器机制扩展 API 草案」中的合并(例如将 RiderDamageApi 作为 Effect 子类型, 将 ChargeApi/ChannelApi 并入 ActionRuntimeApi 的内部组件).
-- [ ] ActionWindowApi/ReactionApi 与 design.md 特殊判定通用 API 的关系(统一窗口模型)以及多窗口优先级与冲突规则.
-- [ ] Trigger/Condition/Effect 与技能系统 C4-C13 的关系: 是否共用同一套触发器与效果模型, 以及技能定义与招式效果定义的边界.
-- [ ] 跨库职责接口: 攻击侧输出与受击侧结算之间的接口字段, 事件顺序与跨库入口.
-- [ ] 服务端与客户端边界: 窗口, 蓄力, 通道, 冷却, 状态的客户端只读快照字段; 输入意图校验; 投射物/区域/附属实体的生成与同步策略; 持久化范围(重登, 切维度, 死亡).
-- [ ] G21 集中模式细则: 哪些强化态声明支持集中模式; 集中模式的具体效果(方向修正/瞄准辅助/派生变化/资源消耗等); 启用与退出按键; 是否与狩猎模式按键冲突.
-- [ ] CompanionApi 是否本次纳入还是推迟到操虫棍实现阶段; 附属实体采用原版实体还是自定义持久化实体, 以及其伤害与采集入口.
-- [ ] 各统计量的取整, 结算顺序, 优先级与事件可改写字段.
-- [ ] **强化态 API 细化**: 等级型与布尔型强化态定义的类与签名; 等级/层数与通用数值结构的绑定; 布尔标记再次点亮倒计时与到期是否熄灭的配置形式; 进入条件扩展接口; 强化态进入/退出及等级变化, 标记点亮/刷新/熄灭/到期事件清单.
 
 ## 参考资料
 
 ### Dragon-Motion 复用对照
 
 **来源**: [Rotten-flower/Dragon-Motion](https://github.com/Rotten-flower/Dragon-Motion) `master` 的 `README.md`, `AGENTS.md`, `CONTRIBUTING.md`(该仓库无独立 `docs` 目录, `README.md` 即当前开发与扩展说明), 以及 `lib/` 与 `addition/hunter/` 的关键公开接口. 因仓库过大未克隆, 通过 GitHub API 读取文档与源码.
-**定位**: 本项目与 Somatics-Core 由 Dragon-Motion 的 HuntLib 拆分而来. 拆分不改变原设计语义时优先复用原有接口与数据模型; 只有跨越拆分边界或依赖方向不允许时才另设接口. 以下为复用基线, 不解除相关待裁定的未定状态.
+**定位**: 本项目与 Somatics-Core 由 Dragon-Motion 的 HuntLib 拆分而来. 以下仅作原型对照参考, 具体设计以 design.md 定稿为准; 招式数据, 注册方式与条件分支已按 design.md 的推荐方案定稿, 不再沿用原型的武器动作定义与行为工厂模型.
 
-#### 武器注册与武器包(本库优先复用)
+#### 武器插件与装备条目(仅供原型对照)
 
-- `WeaponModule(ContentId id, Map<ContentId, ActionDefinition> actions, ComboTable combos, Supplier<WeaponBehavior> factory)`: 登记一种武器的动作目录与行为工厂; 动作目录不可变并校验所有派生目标存在; 每次创建行为返回新实例. 作为招式/攻击者注册与武器资源设计的复用基线.
-- `WeaponBehavior`: 输入只返回提案(`propose`/`branches`/`initialState`/`acceptsState`/`prepareAction`/`continuation` 等), 核心确认前不扣资源, 不改世界, 不改武器状态; 作为动作运行时与武器状态契约的复用基线.
-- `WeaponPlugin`: 服务端武器插件接口(`id`/`controls`/`selected`/`step`/`afterMovement`/`close`/`defend`); 每次 tick 一步, 每次接触一次结算; 由 `ContentModules`/`ContentModulesWeapon` 注册并安装. 作为武器插件与服务端结算模型的复用基线.
+- `WeaponPlugin`: 服务端武器插件接口(`id`/`controls`/`selected`/`step`/`afterMovement`/`close`/`defend`); 每次 tick 一步, 每次接触一次结算. 作为武器插件与服务端结算模型的参考.
 - `EquipmentDefinition(id, source, weaponType, ruleset)`: 外观来源, 武器类型与作品规则分离; `WeaponCategory` 现有 LONGSWORD/GREAT_SWORD/DUAL_BLADES/SWITCH_AXE; 作为装备与武器静态特性注册的复用基线.
 - `WeaponVariants`/`WeaponVariantBases`/`WeaponPacks`: 武器包 ZIP 注册, 以原型继承数值, 服务端重载用 PackStats 合并后同步客户端; 作为武器包与动态注册的复用基线.
 - 伤害与防御事件: `HunterDamageEventHit(player, target, source, contact, raw, element, elementDamage, affinityMultiplier)` 与 `HunterDamageEventPre/Post` 作为攻击侧伤害包与事件模板; `WeaponPlugin.defend(ServerPlayer, DamageSource, float): double` 与 `HunterDefenseEventPre/Post/Triggered/Outcome` 作为受击响应窗口的现有参考实现(现位于 Hunter 侧; 格挡/防御体系已裁定归本库, 特殊判定由本库通用 API 承接).
