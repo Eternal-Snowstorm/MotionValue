@@ -1,16 +1,20 @@
 package dev.celestiacraft.motion_value.api.attack;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class AttackSegmentRuntime {
 	private static final AtomicLong NEXT_RUNTIME_ID = new AtomicLong(1L);
 	private static final AtomicLong NEXT_SEGMENT_TOKEN = new AtomicLong(1L);
+	private static final Set<AttackSegmentRuntime> ACTIVE_RUNTIMES = Collections.newSetFromMap(new WeakHashMap<>());
 	private final long runtimeId;
 	private final UUID attackerId;
 	private final Object moveInstance;
@@ -29,6 +33,11 @@ public class AttackSegmentRuntime {
 			throw new IllegalArgumentException("segmentIndex must be >= 0, got " + segmentIndex);
 		}
 		Segment segment = new Segment(NEXT_SEGMENT_TOKEN.getAndIncrement(), segmentIndex);
+		if (activeSegment == null) {
+			synchronized (ACTIVE_RUNTIMES) {
+				ACTIVE_RUNTIMES.add(this);
+			}
+		}
 		this.activeSegment = segment;
 		return new AttackSegmentHandle(runtimeId, attackerId, segment.token, segment.index);
 	}
@@ -38,6 +47,9 @@ public class AttackSegmentRuntime {
 		requireOwned(handle);
 		if (activeSegment != null && activeSegment.token == handle.getSegmentToken()) {
 			activeSegment = null;
+			synchronized (ACTIVE_RUNTIMES) {
+				ACTIVE_RUNTIMES.remove(this);
+			}
 		}
 	}
 
@@ -137,6 +149,29 @@ public class AttackSegmentRuntime {
 	// 返回本运行时的唯一标识
 	public long getRuntimeId() {
 		return runtimeId;
+	}
+
+	// 从本运行时当前活动段清除目标记录, 保留段令牌与其他目标
+	public synchronized boolean clearTargetFromActiveSegment(UUID targetId) {
+		Objects.requireNonNull(targetId, "targetId");
+		if (activeSegment == null) {
+			return false;
+		}
+		boolean removedBlocked = activeSegment.blockedTargets.remove(targetId);
+		boolean removedResolved = activeSegment.resolvedTargets.remove(targetId);
+		return removedBlocked || removedResolved;
+	}
+
+	// 从所有活动段清除目标 UUID 的格挡与解析记录
+	public static void clearTargetFromAllActiveSegments(UUID targetId) {
+		Objects.requireNonNull(targetId, "targetId");
+		List<AttackSegmentRuntime> snapshot;
+		synchronized (ACTIVE_RUNTIMES) {
+			snapshot = new ArrayList<>(ACTIVE_RUNTIMES);
+		}
+		for (AttackSegmentRuntime runtime : snapshot) {
+			runtime.clearTargetFromActiveSegment(targetId);
+		}
 	}
 
 	private boolean isCurrent(AttackSegmentHandle handle) {
