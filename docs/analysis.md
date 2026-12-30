@@ -310,14 +310,14 @@
 - 范围伤害部位判定细节(续): 距离优先的基准点为发起 AOE 伤害的中心点; 当距离或肉质并列时, 先判定头部优先, 若没有头部, 则在距离并列中进行一次肉质优先, 在肉质并列中进行一次距离优先. design.md 的运行时服务 API 与跨库衔接条文已补充; S2-R 因此全部裁定并移出 open_issues.md。
 - 玩家状态值: 初始值, 上限, 消耗, 恢复等由使用方决定; design.md 的耐力, 运行时服务玩家状态值与跨库衔接条文补充此点; open_issues.md 的 S6-R 剩余待定收窄为「变更事件, 同步与持久化」。
 - 特殊判定: 见切, GP 等具体特殊判定不再由库注册; 本库提供通用 API 供使用方自行选取具体效果; 判定仅在使用端激活时开始; 判定成功时抛出事件。design.md 的「特殊判定」章节删除四个库内命名判定(见切/GP/精确闪避/相杀)的条文, 改为通用 API 描述; 运行时服务 API, 事件与扩展点 API 同步修改; open_issues.md 的 S7-R 与 ActionWindowApi/ReactionApi 条目改写, 只保留效果执行方与受击响应窗口边界, 多窗口优先级/冲突规则等未决部分; 3.1 事件驱动特殊判定 候选方案中的具体命名示例同步改为通用称呼并注明仅在使用端激活后开始判定。
-- 玩家状态值: 玩家状态变更的事件, 同步与持久化由本库 API 提供; design.md 的耐力, 运行时服务玩家状态值与跨库衔接条文补充此点; S6-R 已全部裁定并移出 open_issues.md。
+- S6-R 原先将玩家状态值的变更事件、同步与持久化归给 MotionValue。后续跨库核对已修订该项，三者统一归 Somatics-Core，详见文末「弱点特效与玩家状态值的跨库核对」。
 - 武器 API 命名: 暂时使用 analysis.md「武器机制扩展 API 草案」中的建议命名; design.md「API 草案」已注明暂用建议命名; open_issues.md「武器机制扩展 API 待定」首条去掉 API 命名, 保留签名, 包归属, 最终类/接口数量与是否接受草案合并的待定。
 - 特殊判定判定逻辑: 常规特殊判定在激活的判定时间内玩家本体受击即可判定; GP 类判定为有角度限制的防御判定, 从 GP 角度以外方向来的攻击判定不成功; 直接封装 Minecraft 原版盾牌的防御判定与防御成功事件调用. design.md 的特殊判定通用 API 与运行时服务 API 条文已补充; S7-R 因此全部裁定, 已从 open_issues.md 移出并清理其对 design.md 定界标准、跨库职责接口与 Dragon-Motion 复用对照的引用; open_issues.md 的 ActionWindowApi/ReactionApi 条目仍保留其与统一窗口模型关系及多窗口优先级/冲突规则的未决事项。
 
 ### 攻击侧浮点运算、冲击源与 Somatics-Core 依赖裁定分析
 
 - 前置依赖: build.gradle 配置 implementation files('libs/somatics_core-1.0.0.jar'); 该 jar 为 Forge 1.20.1 的 Somatics-Core 1.0.0 成品 mod, 类名为 official mappings, 包路径 top.matcha.somatics.*; 已阅读 API 使用指南并用 javap 核对 DamagePacket, DamageChannelEntry, DamageChannelRegistry, ImpactSpec, DamageFlag, ChannelReceipt 等签名.
-- 攻击侧取整规则: 确认采用浮点运算; 物理, 属性通道及各中间修正均保持浮点, 不做逐步取整; 传入 Somatics-Core DamagePacket 的通道原始伤害为 float; 受击结算的最终整数伤害与分通道最终整数由 Somatics-Core 计算并回执. design.md 基础伤害与通道补充取整条文; open_issues.md 移除攻击侧取整规则, 仅保留伤害包通道字段.
+- 攻击侧取整规则: 确认采用浮点运算; 物理, 属性通道及各中间修正均保持浮点, 不做逐步取整; 传入 Somatics-Core DamagePacket 的通道原始伤害为 float; 受击结算的合计最终伤害(float)与分通道最终整数(int)由 Somatics-Core 计算并回执. design.md 基础伤害与通道补充取整条文; open_issues.md 移除攻击侧取整规则, 仅保留伤害包通道字段.
 - 冲击源字段格式: 维持推荐方案的五级冲击硬直参数表(每级整数 tick 硬直时长与位移量)作为攻击侧配置与求解结构; 读取 Somatics-Core API 指南后按真实契约适配: DamagePacket.impact 为单级的 ImpactSpec(ImpactLevel level, int staggerTicks, Vec3 knockback[, ResourceLocation kind]), 五级中打断/后仰/坐倒/击倒/击飞分别对应 INTERRUPT/STAGGER/SIT_DOWN/KNOCKDOWN/LAUNCH; 命中时按本次冲击等级从五级表取出硬直时长(整数 tick)与位移量并冻结为 ImpactSpec 传入 DamagePacket, 受击方霸体比较与硬直执行由 Somatics-Core 承载. design.md 冲击源参数条文已更新; open_issues.md 移除冲击源字段格式条目.
 - 伤害包通道字段: 直接采用 Somatics-Core 的 `DamagePacket` 与 `DamageChannelEntry`, 不另建第二套通道结构与属性种类注册表. 通道条目五字段: `channelId` (DamageChannelRegistry 注册 id, 同包内至少一项且唯一), `rawDamage` (float, 攻击侧原始伤害, 有限非负), `damageTypeTag` (肉质查表标签), `elementId` (可空, 物理必须为 null, 仅元素通道使用), `flags` (DamageFlag 集合: IGNORE_HITZONE, IGNORE_DEFENSE, IGNORE_RESISTANCE, IGNORE_SHIELD, FIXED, PERCENT_MAX_HEALTH). 固定伤害使用 FIXED 标志, 按最大生命百分比伤害使用 PERCENT_MAX_HEALTH 标志, 二者互斥; 物理与元素通道共用统一通道条目; 属性种类与自定义通道由使用方通过 DamageChannelRegistry 扩展注册, MotionValue 只在攻击侧计算后填充 Somatics-Core 既有字段. design.md 的基础伤害与通道, 属性与异常, 伤害交接条文已更新; open_issues.md 已移出伤害包通道字段条目.
 
@@ -363,4 +363,92 @@
 - 触发与效果(C5, C10): 沿用唯一一套 Trigger/Condition/Effect 注册表与执行器, 不再另建技能引擎或独立 Forge 事件集. 触发点覆盖动作/翻滚等动作事件, 命中前/后, 会心, 弱点, 特殊判定, 武器资源与强化态/模式/技能等级变化, Somatics-Core 实体状态与玩家状态值变化及受击; 不开放通用每 tick 全量遍历, 周期效果走定时器或具名触发点. 同触发按 priority 降序, 同优先级注册顺序; 后置只读阶段不得改写已结算数据; 新攻击/新触发的效果带递归保护. Effect 可扩展, 内置追加伤害/修正器增减/SC 玩家状态值/SC 实体状态/回复/资源/开放反应窗口等; 目标选择器提供自身/触发者/触发目标/半径范围, 敌我筛选由使用方谓词决定, 因而可覆盖自身, 队友/附近玩家与怪物; 全部服务端执行.
 - 数值强化(C8, C9): 沿用 ModifierApi 与强化态同一套通用数值结构, 不引入技能专用修正器. 原版 Attribute 用 AttributeModifier, 每个技能固定 UUID, 等级变化时先移除旧修饰器再按新等级施加, 失效即移除, 避免重载叠加. 核对 SC PlayerStateValueApi: 已提供 addMaxModifier/removeMaxModifier(ModifierOperation, value, priority, durationTicks), 所以玩家状态值上限直接委托 SC 临时上限修正器; MV 发起的消耗/恢复在本库调用 SC 前按数值修正后的请求值计算, 不直接写 SC 内部状态. 武器可修正攻击力面板, 武器倍率, 动作值, 属性/异常补正, 会心/超会心, 斩味消耗, 硬直倍率, 特殊判定窗口, 蓄力/冷却等已定义键; 动作开始时快照动作参数/窗口/消耗, 每次命中伤害计算开始时取最新修正快照并在本次命中内稳定; 叠加阶段/取整/优先级沿用既有规则.
 - 运行时与生命周期(C11): 运行时状态以玩家 UUID + 技能 id 存服务端内存, 不写物品 NBT; 含冷却, 内置冷却, 层数, 持续时间与临时效果启用态; 有效点数, 等级与被动修正为派生结果. 手动退出狩猎模式撤销全部修正与临时效果, 清空层数/持续时间, 冷却保留并继续按服务端 tick 倒计时, 防止 B 键反复切换重置冷却; 重进按当前装备重算并重施. 技能等级归零或来源失效清除该技能全部运行时状态; 死亡/重生/切维度/退出登录清全部技能运行时状态; 数据包重载重建定义后对在线玩家重算, 保留 id 未变且仍有效技能的冷却/层数, 清除失效技能. 服务端权威, 客户端仅收只读快照(id/点数/有效等级/冷却/层数/剩余时间), 状态变化或粗粒度周期同步; 库只提供数据与查询, 不内置 HUD 外观.
-- 架构取舍: 不将 CooldownApi/StateApi/BuffApi 单列为顶层 API——战斗状态由 SC 状态系统承载, 数值增益由 ModifierApi 承载, 冷却属于技能/动作运行时内部状态; 不要求每个装备物品实现技能接口或把定义写入 NBT; 不新增第二套主动技能输入/事件执行栈, 避免与招式, 反应和 SC 状态系统重叠. design.md 新增「技能系统 API」并更新入口收敛, Effect 内置类型与共用规则; analysis 追加本节; open_issues.md 移出 C4, C5, C6, C8-C11 与 H10, 当前未决为 0 条(保留原有一条 [x] 弹刀裁定记录).
+- 架构取舍: 不将 CooldownApi/StateApi/BuffApi 单列为顶层 API——战斗状态由 SC 状态系统承载, 数值增益由 ModifierApi 承载, 冷却属于技能/动作运行时内部状态; 不要求每个装备物品实现技能接口或把定义写入 NBT; 不新增第二套主动技能输入/事件执行栈, 避免与招式, 反应和 SC 状态系统重叠. design.md 新增「技能系统 API」并更新入口收敛, Effect 内置类型与共用规则; analysis 追加本节; open_issues.md 移出 C4, C5, C6, C8-C11 与 H10, 该轮结束时未决为 0 条(保留原有一条 [x] 弹刀裁定记录; 本次新增 CameraAPI 后曾为 4 条待确认, 已于 2026-12-30 全部按推荐方案裁定, 见 open_issues.md).
+
+## 校验分析与 CameraAPI 设计（2026-12-30 定稿）
+
+> 校验基准: MotionValue HEAD 4f5942b 及其文档, Dragon-Motion HEAD 7bde177, Somatics-Core 本地源码与 libs/somatics_core-1.0.0.jar. 按 AGENTS.md 约定本次未执行 Gradle 构建, 全部为静态校验(javap, git 与源码阅读).
+
+### 现有文档与契约校验
+
+- 通过项:
+  - design.md「攻击段与格挡后目标去重」列出的 AttackSegmentRuntime/AttackSegmentHandle 接口与源码一致: beginNextSegment, endSegment, isActive, isTargetBlocked, isTargetResolved, markTargetBlocked, markTargetResolved, getBlockedTargets, getResolvedTargets, getSegmentToken, getActiveSegment 与上下文 getter 均存在; 过期句柄查询返回 false/空集合, 写操作抛 IllegalStateException, 与文档一致.
+  - 以 javap 核对 libs/somatics_core-1.0.0.jar: DamageChannelEntry(channelId, rawDamage float, damageTypeTag, elementId, flags), DamageFlag 六项(IGNORE_HITZONE, IGNORE_DEFENSE, IGNORE_RESISTANCE, IGNORE_SHIELD, FIXED, PERCENT_MAX_HEALTH), ResolutionStage 含 DEFLECTION, ResolutionContext 提供 markDeflected()/isDeflected(), ChannelReceipt 提供 hitzonePercent() int 与 finalDamage() int, DamagePacket.deflection() 与 HitReceipt.deflected() 均存在; 与 design.md 的伤害包, 弹刀与命中反馈条文一致.
+  - 分工与依赖方向在 MV/SC 两侧文档一致: SC 不实现 DeflectionRuleRegistry/DeflectionRule/攻击侧 staggerResult, 弹刀攻击方硬直归 MV; SC 只通过 HitReceipt 提供最终伤害/分通道/肉质快照, 不判定暴击与弱点.
+- 发现并修正:
+  - design.md「基础伤害与通道」原写「受击结算的最终整数伤害与分通道最终整数由 Somatics-Core 计算并回执」; 实测 HitReceipt.finalDamage() 返回 float, 仅 ChannelReceipt.finalDamage() 返回 int. 已改为「合计最终伤害(float)与分通道最终整数(int)」; 本文件同一句已同步更正.
+  - docs/实现交接状态.md 的仓库现状已过时: 原文记录 libs/somatics_core-1.0.0.jar 未跟踪且工作区有未提交改动; 实际 git status 干净, jar 已由 4f5942b 纳入版本库(533912 字节). 已刷新该节.
+  - docs/项目结构.md 原缺失(AGENTS.md 要求维护), docs/记忆体.md 缺失(实现交接状态已说明). 本次补建 docs/项目结构.md; 记忆体.md 仍为空位待建.
+  - 本文件多处历史分析(如「伤害计算与招式数据裁定分析」中的「仍未裁定并保留在 open_issues.md 的条目」及各处「open_issues.md 移出...」)是当时过程的快照, 其中列出的待定项现已全部裁定并移出; 这些段落只作历史对照, 当前以 design.md 与 open_issues.md 为准.
+  - design.md 原文未设任何相机/镜头 API 顶层入口, 仅在本文件 G21(集中模式)与 MotionSpec 草案中顺带提到视角/瞄准/锁定; 与原型 Dragon-Motion 中成熟的相机实现相比是明确缺口, 本次新增 CameraAPI.
+  - design.md 原「模型, 动画与渲染由使用方负责」「本库只提供数据, 判定与事件 API」「客户端只发送输入意图并读取只读快照」三处表述与新增的客户端镜头机制需要协调; 已分别补充相机 API 为例外并保留「只改渲染相机, 不写回权威状态」边界.
+
+### Dragon-Motion 相机原型核对(HEAD 7bde177)
+
+- 核心库: lib 下有 CameraFraming(pivot/boom/fov/yaw/pitch/roll/damping/clearance/recover 的静态适配函数)与 CameraFramingFovTarget(target, weight).
+- hunter 客户端: client/control 下的 WeaponCamera(合成入口, 震动实例, 命中冲击 dolly/FOV 与接触取消, 源数据求值与事件订阅), WeaponCameraSource(JSON 轨道解析, 别名/片段/曲线焦点/角度限制/FOV 目标), NativeCameraTracks(关键帧字段与缓动), WeaponCameraSample(pivot, boom, fov, roll, spring, yaw, pitch), WeaponCameraKey/Frame/Segment/Track/AngleLimit/CurveFocus/VibrationInstance; ActionCameraFollow(第三人称后视枢轴跟随, 遮挡恢复, 受击反应镜头); CommonCamera(公共来源镜头轨); 各武器相机(BowAimCamera 肩移与推近, DualBladesCamera, SwitchAxeCamera, ChargeAxeClientCameraSource, LongswordCameraPhases 的相位/落地/翻滚镜头选择与 FOV 帧), 以及 CameraMixin(枢轴/镜头臂接管), HurtCameraMixin(狩猎模式取消原版受击镜头旋转).
+- 数据: 各武器 rig 下的相机 JSON(common_camera.json, 各武器 native_action_camera/dualblades_camera/switchaxe_camera, huntmobs 的 ender_dragon/camera.json); 震动来自 CombatFeelParams 的玩家/怪物震动预设索引.
+- huntmobs: RideCamera 与 CameraMixin 直接接管 Camera 做坐骑/演出镜头.
+- 可复用机制提炼: 关键帧轨道与触发段/条件, 多来源合成(轨道+命中冲击+震动), 时间适配(轨道随动作逻辑时间, 震动按真实时间不被卡肉冻结), 枢轴/镜头臂遮挡(遮挡立即收近, 仅平滑恢复), 目标 FOV 权重混合, 角度限制与焦点曲线, 阻尼/spring.
+- 不应照搬的部分: 武器专属镜头系数与手调常量(如 yaw/pitch 0.65, roll 0.60, pivot 0.55 与 0.32 FOV 适配, 0.085 恢复时间常数, 0.25/0.035 震动封顶, 命中 dolly 25ms/115ms 包络等)属于内容/调参, 由使用方定义提供; 震动索引 0..11/0..5 表与具体武器 JSON 属内容, 不内置; 多处静态可变状态(全局 ACTIVE_VIBRATIONS, impactClock 等)与对 Minecraft 客户端的直接依赖是原型实现细节, 新 API 以「定义注册 -> 运行时实例/句柄 -> 客户端只读上下文 -> 镜头样本」解耦.
+- 范围取舍: 原型的腾挪/攀爬公共镜头, 坐骑镜头, 狩猎模式取消原版受击镜头旋转等属于 hunter/huntmobs 的具体玩法表现; MV 的 CameraAPI 只提供通用机制, 2026-12-30 已裁定不纳入这些专用镜头.
+
+### CameraAPI 设计依据
+
+- 为什么归 MV: 动作/招式/命中/武器表现是 MV 的职责边界; 原型中相机轨道高度绑定武器动作帧(帧号/片段/别名)与命中/受击事件; SC 不管表现且原型 SC 无任何 camera 引用; 因此相机机制归 MV 且不依赖 SC.
+- 为什么纯客户端: 相机不改变命中/伤害/资源/位置权威, 服务端模拟相机只会增加每帧网络包与插值延迟; 动作是否进行, 命中是否发生已由服务端同步/回执决定, 客户端据同步状态在本地按 partialTick 采样即可; 服务端仅对「无本地权威状态的语义事件」(如范围震动/怪物吼叫)发送 id+强度+来源位置的提示.
+- 为什么注册机制双轨: 沿用招式/技能/强化态同一口径: 镜头轨道与震动预设本质是纯数据(可由代码或数据包 JSON 提供), 修正器/自定义曲线/自定义条件求值是行为逻辑(只能代码注册 id); 统一进 CameraRegistry, 经同一校验/重载得到不可变定义.
+- 为什么镜头条件不复用服务端 Condition: Condition 的输入(资源/状态/冷却等)在服务端求值; 镜头条件的输入(视角俯仰, 瞄准, 着地, 蓄力等级, 镜头模式)是客户端本帧现状且逐帧变化, 放在服务端既增加同步也无意义; 因此单独定义客户端 CameraContext 条件树, 只复用「与/或/非 + 代码注册自定义叶节点」的表达形式.
+- 为什么固定合成顺序与通道可加: 原型 WeaponCamera.merge 对 pivot/boom/fov/roll/yaw/pitch 做加法并取 spring; 新设计将加法通道与阻尼乘数分开, 固定阶段顺序避免多个模组改写顺序互相覆盖; 使用方修正器只在修正阶段按 priority 降序介入; 每帧钳制 FOV/俯仰/振幅, 防止镜头污染.
+- 为什么轨道/冲击/震动分时间基: 原型注释与实现表明轨道姿态在卡肉时保持, 震动按真实时间推进以免卡肉冻结抖动, 冲击 dolly 以纳秒包络推进; 新设计保留该区分, 并统一以定义 tick + 真实渲染时间换算.
+- 为什么遮挡规则不可关闭: 原型的 CameraFraming.clearance/recover(单射线枢轴 + 原版八角镜头臂; 遮挡立即收近, 仅恢复平滑)是避免镜头穿墙的关键机制; 新设计把它列为核心默认规则, 无枢轴/boom 修改时不额外发射线以满足性能要求.
+- 备选方案与否决理由:
+  - 服务端全权同步相机姿态: 每帧发包, 增加延迟与抖动, 且相机不影响判定; 否决.
+  - 仅提供震动/命中冲击而无轨道系统: 无法承接原型武器动作镜头; 否决.
+  - 把原型 CameraFraming 常量直接封装为 API: 系数属于内容调参, 写死会违反「只提供机制不内置内容」; 否决, 仅提炼机制, 系数由定义给出.
+  - 新增 CameraEvents 服务端事件: 与「事件仅服务端, 非必要不新增」冲突; 相机是客户端表现, 用 CameraModifier/自定义求值器扩展; 否决.
+
+### CameraAPI 裁定结果（2026-12-30）
+
+用户裁定原四项待确认事项全部按推荐方案执行, 已并入 design.md「相机 API」并移入 open_issues.md 已裁定历史记录:
+
+- [x] 命中镜头冲击: 由使用方/武器内容在合适的本地时机显式调用 CameraApi 触发, 强度由调用方按既有语义给定; 相机核心不自动播放, 本库命中反馈客户端也不默认自动触发.
+- [x] 非战斗专用镜头: 不纳入本 API; 坐骑, 腾挪/攀爬, 公共探索与受击位移等原型玩法镜头不属于默认职责, 本 API 只提供可复用轨道/震动/修正机制.
+- [x] 第一人称/前视震动: 默认只在第三人称后视生效; 只有镜头或震动定义显式声明时才支持第一人称角度微颤.
+- [x] 服务端语义提示入口: 并入 CameraApi 的逻辑服务端方法, 不单列 CameraCueApi; 只发送定义 id, 强度, 来源世界坐标与受众范围等语义.
+
+## 客户端慢放可行性分析（2026-12-30 分析，同日裁定）
+
+> 问题: Minecraft 底层是否存在一个方案, 能在指定时间段保持服务端正常运行, 仅让客户端画面短时间慢放. 核对基准: 本项目 MC 1.20.1 / Forge 47.4.32 的官方映射源码(ForgeGradle 缓存内的 mapped_official_1.20.1-sources.jar), 未做实机验证. 本节记录可行性分析与裁定依据, 裁定结果见下文「对 CameraApi 的处理与裁定结果」及 open_issues.md.
+
+### 结论
+
+- 原版与 Forge 没有可直接使用的「按客户端生效的全局时间缩放」API 或现成开关. 服务端 tick 与客户端 tick 本来就是独立时钟, 「服务端照常运行」并不难; 难的是让客户端整幕(实体, 粒子, 动画, 音效, HUD, 第三人称动画)一致地慢放, 同时不破坏本地输入预测与服务端权威同步.
+- 可行做法分三档: 只慢镜头/自管表现的局部时间(稳定, 推荐); 用 mixin 缩放客户端 tick 速率(改动小但只适合极短且输入锁定的演出, 副作用明显); 客户端状态快照或帧缓冲延迟重放(理论最接近整幕慢放, 成本与兼容性不适合作为本库能力).
+
+### 底层事实(MC 1.20.1 / Forge 47.4.32)
+
+- 客户端时钟: `Minecraft` 持有 `private final Timer timer = new Timer(20.0F, 0L)`; `Timer.msPerTick = 1000.0F / 20 = 50ms` 为 final, `advanceTime(Util.getMillis())` 把真实经过时间换算为 `tickDelta` 并累加进 `partialTick`, 返回应执行的 tick 数. `Minecraft.runTick` 每帧最多执行 `min(10, j)` 次 `tick()`, 再用 `timer.partialTick` 渲染一帧. 渲染帧率与 20Hz 客户端 tick 相互解耦.
+- 服务端时钟: `MinecraftServer` 以 `nextTickTime += 50L` 独立推进服务端 tick, 专用服务器的 tick 不受任一客户端 `Timer` 影响. 单人集成服务器的 `IntegratedServer.tickServer` 仅在 `Minecraft.isPaused()`(单人暂停菜单且未对局域网发布)时暂停; 客户端只放慢自己的 `Timer` 不会触发该暂停.
+- 插值与同步: 渲染阶段以 `partialTick` 在当前 tick 与上一 tick 的状态间插值, 例如 `Camera.setup` 对 `xo` 与当前坐标插值, `EntityRenderDispatcher` 对 `xOld` 与当前坐标插值. 客户端实体在 `ClientLevel.tickNonPassenger` 中先 `setOldPosAndRot()` 再 tick; `LivingEntity` 的服务端位置更新经 `lerpTo(target, lerpSteps)` 逐 tick 逼近, 常见移动包 `lerpSteps = 3`. `partialTick` 只描述两次 tick 之间的相位, 不保存历史.
+- 事件能力: Forge 47.4.32 提供 `TickEvent.ClientTickEvent`, `TickEvent.RenderTickEvent`(只携带 final 的 renderTickTime, 供观测)与 `ViewportEvent.ComputeCameraAngles`/`ComputeFov`(只改相机角度与 FOV); 映射源码中没有可写的全局时间缩放钩子, 也没有 `TickRateManager`, `/tick` 子命令或 `RenderFrameEvent`(1.20.1 原生无 /tick; 更高版本的服务端 /tick rate 也只作用于服务端全局). 服务端持续发包的节奏由服务端 tick 决定, 客户端协议没有随客户端时钟减速的字段.
+
+### 可选层次与代价
+
+| 层次 | 做法 | 能慢放的部分 | 不一致或代价 |
+| --- | --- | --- | --- |
+| 1. 局部表现时间(已采纳) | 使用更长的镜头轨道时长, 震动/冲击包络时长与使用方自管的表现动画时钟; 不修改 Minecraft 或客户端 tick | 镜头运动, 震动/冲击包络, 依赖自管时钟的演出动画 | 世界实体, 粒子, 服务端动作与判定照常; 不是整幕慢放, 但无需修改客户端核心时钟, 无同步风险, 也无需给 CameraApi 增加新的时间缩放通道 |
+| 2. 客户端 tick 率缩放 | mixin `Timer.advanceTime` 或 `Minecraft.runTick` 的推进量, 指定时长按系数 s 缩放, 结束后恢复 | 客户端 tick 驱动的实体动画/`tickCount`, 粒子, 本地预测与部分渲染表现 | 服务端仍以 20Hz 发包; 其他实体/投射物相对本地玩家变快, `lerpTo` 的步数被较慢的客户端 tick 消费并不断被新包覆盖; 本地玩家输入与移动预测被拖慢, 易与服务端权威不一致而回拉; 多数音效由音效引擎按真实时间播放, 不随之变慢; HUD, 部分天空/界面与第三方动画(如 GeckoLib)各按自身时钟, 不保证一致; 适合约 0.2~0.5 秒且锁定输入的演出, 不适合常规战斗操作 |
+| 3. 整幕快照/帧缓冲重放 | 客户端正常 tick 保持输入, 另存过去一段世界渲染状态或画面帧, 按放慢时间线渲染并最终追帧 | 理论上可覆盖全部画面 | 原版没有实体/粒子/第三方渲染器的历史快照, 需自建全部状态的记录与重放, 兼容性差; 帧缓冲重放引入延迟, 内存与追帧跳变, 观众看到的是延迟世界; 不适合作为本库通用能力 |
+| 4. 服务端全局时缓 | 降低服务端 tick 率或暂停服务端 | 所有玩家与全部逻辑 | 影响全服且服务端不再按原速运行, 与问题前提相反, 不采用 |
+
+### 对 CameraApi 的处理与裁定结果
+
+- 不把全局客户端慢放并入 CameraApi: 相机只修改渲染相机姿态, FOV 与镜头表现的合成采样, 不拥有实体 tick, 粒子, 动画, 输入预测或服务端同步, 因而无法对「整幕慢放」负责.
+- 若后续需要命中慢放/击杀演出的观感: 通过镜头的轨道/包络时长与幅度, 以及使用方自管的可见表现(动画, 粒子, FOV)配合短暂的输入/动作演出控制; 本次不设立客户端时间缩放模块, 若日后确实出现缩放客户端 tick 的独立需求, 必须另立设计提案并单独实机验证, 不作为本 API 的默认或内置能力.
+- [x] 裁定结果(2026-12-30): 用户裁定按推荐方案 A 执行: 客户端短时慢放不纳入 CameraApi 核心, 也不提供全局客户端时钟缩放, 本次不单列客户端时间缩放模块; 演出慢放通过更长的镜头轨道/包络时长与使用方自管的表现动画实现. 已同步 design.md「相机 API」的边界与时序条文, 并将 open_issues.md 该条移入已裁定历史记录.
+
+## 弱点特效与玩家状态值的跨库核对
+
+- 弱点特效采用方案 A。正式回执在扣血后返回，已无法改变本次会心。选定部位后按伤害类型标签查询 `HitzoneApi.getEffective`，即可在本次攻击计算前取得含阶段覆盖的有效肉质，无需调用 `DamageResolver.preview`。命中反馈按正式回执的 `ChannelReceipt.hitzonePercent` 显示，避免部位破坏后重新查询得到下一阶段的肉质。
+- Somatics-Core 的 `PlayerStateValueRuntime` 已发布 `PlayerStateValueChangedEvent`、同步客户端快照并写入玩家 `PersistentData`。MotionValue 复用这套机制，通过 `PlayerStateValueApi` 封装动作消耗与恢复，避免重复事件、网络同步与存档写入。武器招式资源仍独立管理。
