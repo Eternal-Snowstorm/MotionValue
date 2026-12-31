@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.move;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.celestiacraft.motion_value.api.rule.Condition;
@@ -13,15 +14,26 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-class MoveRules {
-	private final AttackerDefinition owner;
+public class MoveRules {
+	private final Set<ResourceLocation> modes;
+	private final Set<ResourceLocation> enhancements;
 
 	MoveRules(AttackerDefinition owner) {
-		this.owner = owner;
+		this(owner.getModes(), owner.getEnhancements());
+	}
+
+	private MoveRules(Set<ResourceLocation> modes, Set<ResourceLocation> enhancements) {
+		this.modes = modes;
+		this.enhancements = enhancements;
+	}
+
+	// 装备技能没有固定攻击者，其条件在触发时读取当前武器
+	public static List<Rule> readSkillRules(JsonArray rules) {
+		return new MoveRules(null, null).read(rules);
 	}
 
 	static ResourceLocation requireMember(ResourceLocation id, Set<ResourceLocation> allowed) {
-		if (!allowed.contains(id)) {
+		if (allowed != null && !allowed.contains(id)) {
 			throw new IllegalArgumentException("Not declared by attacker: " + id);
 		}
 		return id;
@@ -48,7 +60,7 @@ class MoveRules {
 				return condition(node.get("child")).not();
 			case "mode":
 				MoveJson.fields(node, "type", "id");
-				return Condition.mode(requireMember(MoveJson.id(node, "id"), owner.getModes()));
+				return Condition.mode(requireMember(MoveJson.id(node, "id"), modes));
 			case "chance":
 				MoveJson.fields(node, "type", "value");
 				return Condition.chance(MoveJson.number(node.get("value"), "value"));
@@ -67,7 +79,7 @@ class MoveRules {
 			case "resource":
 				return Condition.resource(MoveJson.id(node, "id"), op, MoveJson.number(node.get("value"), "value"));
 			case "enhancement":
-				ResourceLocation id = requireMember(MoveJson.id(node, "id"), owner.getEnhancements());
+				ResourceLocation id = requireMember(MoveJson.id(node, "id"), enhancements);
 				return Condition.enhancement(id, op, MoveJson.integer(node, "value"));
 			case "charge":
 				return Condition.charge(op, MoveJson.integer(node, "value"));
@@ -79,8 +91,12 @@ class MoveRules {
 	}
 
 	List<Rule> read(JsonObject data) {
+		return read(MoveJson.array(data, "rules"));
+	}
+
+	private List<Rule> read(JsonArray entries) {
 		List<Rule> rules = new ArrayList<>();
-		for (JsonElement value : MoveJson.array(data, "rules")) {
+		for (JsonElement value : entries) {
 			JsonObject rule = MoveJson.object(value, "rule");
 			MoveJson.fields(rule, "trigger", "priority", "when", "effects");
 			List<EffectRegistry.Effect> effects = new ArrayList<>();

@@ -1,6 +1,8 @@
 package dev.celestiacraft.motion_value.api.rule;
 
 import com.google.gson.JsonObject;
+import dev.celestiacraft.motion_value.api.attack.AttackSegmentHandle;
+import dev.celestiacraft.motion_value.api.attack.AttackSegmentRuntime;
 import dev.celestiacraft.motion_value.api.event.CombatStage;
 import dev.celestiacraft.motion_value.api.event.RuleEvent;
 import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
@@ -9,9 +11,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.BusBuilder;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
+import top.matcha.somatics.api.damage.DamageCalculationInput;
 import top.matcha.somatics.api.damage.DamageChannelEntry;
 import top.matcha.somatics.api.damage.DamageChannelRegistry;
 import top.matcha.somatics.api.damage.DamagePacket;
+import top.matcha.somatics.api.damage.DamagePipelineRequest;
+import top.matcha.somatics.api.damage.DamageResolver;
 import top.matcha.somatics.api.damage.HitReceipt;
 import top.matcha.somatics.api.damage.ResolutionOutcome;
 
@@ -21,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -36,6 +42,8 @@ public class RuleTest {
 		testHitSequence();
 		testCancellation();
 		testSpecialSuccess();
+		testBlockRecording();
+		testGuardSettlement();
 		testRuleCancellation();
 		testForgeCancellation();
 		System.out.println("Rule checks passed: " + checks);
@@ -214,6 +222,10 @@ public class RuleTest {
 				throw new AssertionError("unexpected damage");
 			}, (packet) -> {
 				throw new AssertionError("unexpected settlement");
+			}, () -> {
+				if (stage != CombatStage.SPECIAL_SUCCESS) {
+					throw new AssertionError("canceled stage recorded as a guard");
+				}
 			});
 			check(result.isEmpty() && events.get(events.size() - 1).equals(stage.getId()), "stop at " + stage);
 		}
@@ -237,9 +249,88 @@ public class RuleTest {
 				throw new AssertionError("unexpected calculation after reaction");
 			}, (packet) -> {
 				throw new AssertionError("unexpected resolution after reaction");
+			}, () -> {
+				check(!cancel, "canceled reaction cannot block");
 			});
 			check(result.isEmpty(), "cancelled or consumed special reaction");
 		}
+	}
+
+	private static void testBlockRecording() {
+		ResourceLocation slash = DamageChannelRegistry.SLASH;
+		DamagePacket packet = DamagePacket.of(null, null, List.of(
+				new DamageChannelEntry(slash, 1.0F, slash, null, Set.of())), null);
+		for (TriggerRegistry.Reaction reaction : TriggerRegistry.Reaction.values()) {
+			List<String> calls = new ArrayList<>();
+			TriggerRegistry registry = new TriggerRegistry(List.of(), (event) -> {
+				if (event instanceof RuleEvent.SpecialSuccess success && reaction == TriggerRegistry.Reaction.SUCCESS) {
+					success.setConsumed(true);
+				}
+			});
+			registry.runHit(CONTEXT, List.of(), () -> {
+				return reaction;
+			}, (snapshot) -> {
+				return packet;
+			}, (damage) -> {
+				calls.add("resolve");
+				return receipt(ResolutionOutcome.SETTLED, false);
+			}, () -> {
+				calls.add("blocked");
+			});
+			switch (reaction) {
+				case BLOCKED:
+					check(calls.equals(List.of("blocked", "resolve")), "chip guard");
+					break;
+				case SUCCESS:
+				case CONSUMED:
+					check(calls.equals(List.of("blocked")), "final consumption");
+					break;
+				case EVADED:
+					check(calls.isEmpty(), "evade does not block");
+					break;
+				default:
+					check(calls.equals(List.of("resolve")), "unblocked");
+			}
+		}
+	}
+
+	// 削血与完全承接改写均以最终结果决定段记录
+	private static void testGuardSettlement() {
+		UUID target = UUID.randomUUID();
+		AttackSegmentRuntime runtime = new AttackSegmentRuntime(UUID.randomUUID(), KEY);
+		ResourceLocation slash = DamageChannelRegistry.SLASH;
+		AtomicInteger settlements = new AtomicInteger();
+		AtomicInteger posts = new AtomicInteger();
+		TriggerRegistry registry = new TriggerRegistry(List.of(), (event) -> {
+			if (event instanceof RuleEvent.SpecialSuccess success && success.isConsumed()) {
+				success.setConsumed(false);
+			}
+			if (event.getTrigger().equals(CombatStage.HIT_POST.getId())) {
+				posts.incrementAndGet();
+			}
+		});
+		for (int index = 0; index < 2; index++) {
+			AttackSegmentHandle handle = runtime.beginNextSegment(index);
+			boolean chip = index == 0;
+			check(!runtime.isTargetBlocked(handle, target), "new segment resets block");
+			Optional<HitReceipt> result = registry.runHit(CONTEXT, List.of(), () -> {
+				return chip ? TriggerRegistry.Reaction.BLOCKED : TriggerRegistry.Reaction.CONSUMED;
+			}, (snapshot) -> {
+				return DamagePacket.of(null, null, List.of(new DamageChannelEntry(slash, 0.0F, slash, null, Set.of())),
+						handle.getSegmentToken());
+			}, (packet) -> {
+				check(TriggerRegistry.isResolvingHit(), "guard active during SC submission");
+				settlements.incrementAndGet();
+				return DamageResolver.resolve(DamagePipelineRequest.body(packet, target, DamageCalculationInput.baseline(100.0D, 0.0D)));
+			}, () -> {
+				runtime.markTargetBlocked(handle, target);
+			});
+			check(!TriggerRegistry.isResolvingHit(), "guard released after settlement");
+			check(result.orElseThrow().outcome() == ResolutionOutcome.SETTLED, "zero damage settled");
+			check(runtime.isTargetBlocked(handle, target) == chip, "guard after rewrite");
+			check(runtime.markTargetResolved(handle, target) != chip, "mutually exclusive segment records");
+		}
+		check(settlements.get() == 2 && posts.get() == 2, "one SC submission and post per segment");
 	}
 
 	private static void testRuleCancellation() {

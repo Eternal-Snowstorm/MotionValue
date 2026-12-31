@@ -60,12 +60,23 @@ public class RuleEvent extends Event {
 
 	@Cancelable
 	public static class SpecialSuccess extends RuleEvent {
+		private final @Nullable ResourceLocation reactionType;
 		private boolean consumed;
 
 		// 特殊判定成功后可改写本次来袭攻击是否被承接
 		public SpecialSuccess(RuleContext context, boolean consumed) {
+			this(context, consumed, null);
+		}
+
+		public SpecialSuccess(RuleContext context, boolean consumed, @Nullable ResourceLocation reactionType) {
 			super(CombatStage.SPECIAL_SUCCESS.getId(), context);
+			this.reactionType = reactionType;
 			this.consumed = consumed;
+		}
+
+		@Nullable
+		public ResourceLocation getReactionType() {
+			return reactionType;
 		}
 
 		public boolean isConsumed() {

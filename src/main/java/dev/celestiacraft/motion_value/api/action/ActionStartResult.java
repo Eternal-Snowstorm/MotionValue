@@ -1,0 +1,23 @@
+package dev.celestiacraft.motion_value.api.action;
+
+public enum ActionStartResult {
+	SUCCESS,
+	INVALID_ACTOR,
+	HUNTING_INACTIVE,
+	INVALID_WEAPON,
+	UNKNOWN_MOVE,
+	WRONG_ATTACKER,
+	MODE_MISMATCH,
+	ENHANCEMENT_MISSING,
+	ALREADY_ACTING,
+	ON_COOLDOWN,
+	NO_INPUT,
+	COST_UNAVAILABLE,
+	COST_COMMIT_FAILED,
+	CANCELLED,
+	INVALID_VALUES;
+
+	public boolean isSuccess() {
+		return this == SUCCESS;
+	}
+}

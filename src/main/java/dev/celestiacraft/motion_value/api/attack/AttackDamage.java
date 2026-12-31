@@ -56,6 +56,13 @@ public class AttackDamage {
 	// 调度方传入已选变体和已过滤的命中，沿用段规则与 SC 正式结算
 	public static Optional<HitReceipt> resolve(RuleContext context, MoveDefinition move, DamageInput input,
 			List<ModifierEntry> modifiers, Supplier<TriggerRegistry.Reaction> reaction) {
+		return resolve(context, move, input, modifiers, reaction, () -> {
+		});
+	}
+
+	// 格挡记录由调度方写入，不能从空回执推断格挡成功
+	public static Optional<HitReceipt> resolve(RuleContext context, MoveDefinition move, DamageInput input,
+			List<ModifierEntry> modifiers, Supplier<TriggerRegistry.Reaction> reaction, Runnable onBlocked) {
 		AttackContext attack = Objects.requireNonNull(context.getAttack(), "attack");
 		AttackSegmentHandle handle = attack.getSegment();
 		if (!attack.getMoveId().equals(move.getId()) || handle.getSegmentIndex() >= move.getSegments().size()) {
@@ -70,7 +77,7 @@ public class AttackDamage {
 			});
 			attack.setDamage(damage);
 			return damage.packet;
-		});
+		}, onBlocked);
 	}
 
 	// 同一次命中共用修正快照、弱点加成与一次会心判定

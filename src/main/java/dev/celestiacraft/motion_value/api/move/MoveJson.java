@@ -13,11 +13,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-class MoveJson {
+public class MoveJson {
 	private MoveJson() {
 	}
 
-	static void fields(JsonObject data, String... names) {
+	public static void fields(JsonObject data, String... names) {
 		List<String> allowed = List.of(names);
 		for (String name : data.keySet()) {
 			if (!allowed.contains(name)) {
@@ -26,18 +26,18 @@ class MoveJson {
 		}
 	}
 
-	static JsonObject object(JsonElement value, String name) {
+	public static JsonObject object(JsonElement value, String name) {
 		if (value == null || !value.isJsonObject()) {
 			throw new IllegalArgumentException("Expected object: " + name);
 		}
 		return value.getAsJsonObject();
 	}
 
-	static JsonObject optionalObject(JsonObject data, String name) {
+	public static JsonObject optionalObject(JsonObject data, String name) {
 		return data.has(name) ? object(data.get(name), name) : new JsonObject();
 	}
 
-	static JsonArray array(JsonObject data, String name) {
+	public static JsonArray array(JsonObject data, String name) {
 		if (!data.has(name)) {
 			return new JsonArray();
 		}
@@ -47,14 +47,14 @@ class MoveJson {
 		return data.getAsJsonArray(name);
 	}
 
-	static String string(JsonElement value, String name) {
+	public static String string(JsonElement value, String name) {
 		if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString() || value.getAsString().isBlank()) {
 			throw new IllegalArgumentException("Expected non-empty string: " + name);
 		}
 		return value.getAsString();
 	}
 
-	static ResourceLocation id(JsonObject data, String name) {
+	public static ResourceLocation id(JsonObject data, String name) {
 		return ResourceLocation.parse(string(data.get(name), name));
 	}
 
@@ -85,7 +85,7 @@ class MoveJson {
 		return Map.copyOf(amounts);
 	}
 
-	static boolean flag(JsonObject data, String name, boolean fallback) {
+	public static boolean flag(JsonObject data, String name, boolean fallback) {
 		if (!data.has(name)) {
 			return fallback;
 		}
@@ -96,7 +96,7 @@ class MoveJson {
 		return value.getAsBoolean();
 	}
 
-	static double number(JsonElement value, String name) {
+	public static double number(JsonElement value, String name) {
 		if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()
 				|| !Double.isFinite(value.getAsDouble())) {
 			throw new IllegalArgumentException("Expected finite number: " + name);
@@ -115,16 +115,20 @@ class MoveJson {
 		return (float) value;
 	}
 
-	static int integer(JsonObject data, String name) {
-		number(data.get(name), name);
+	public static int integer(JsonObject data, String name) {
+		return integer(data.get(name), name);
+	}
+
+	public static int integer(JsonElement value, String name) {
+		number(value, name);
 		try {
-			return data.get(name).getAsBigDecimal().intValueExact();
+			return value.getAsBigDecimal().intValueExact();
 		} catch (ArithmeticException error) {
 			throw new IllegalArgumentException("Expected integer: " + name, error);
 		}
 	}
 
-	static int ticks(JsonObject data, String name, int fallback) {
+	public static int ticks(JsonObject data, String name, int fallback) {
 		int value = data.has(name) ? integer(data, name) : fallback;
 		if (value < 0) {
 			throw new IllegalArgumentException("Expected non-negative integer: " + name);
@@ -132,7 +136,7 @@ class MoveJson {
 		return value;
 	}
 
-	static Vec3 vector(JsonObject data, String name) {
+	public static Vec3 vector(JsonObject data, String name) {
 		JsonArray vector = array(data, name);
 		if (vector.size() != 3) {
 			throw new IllegalArgumentException("Expected 3 coordinates: " + name);

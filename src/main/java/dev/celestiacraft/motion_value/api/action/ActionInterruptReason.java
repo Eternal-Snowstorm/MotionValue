@@ -1,0 +1,17 @@
+package dev.celestiacraft.motion_value.api.action;
+
+public enum ActionInterruptReason {
+	CANCELLED,
+	INTERRUPTED,
+	CLEARED,
+	REPLACED,
+	DEAD,
+	REMOVED,
+	LOGOUT,
+	RESPAWN,
+	DIMENSION,
+	HUNTING_DEACTIVATED,
+	INVALID_WEAPON,
+	SERVER_STOPPING,
+	INVALID_CONTEXT
+}

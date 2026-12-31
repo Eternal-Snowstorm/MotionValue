@@ -2,6 +2,7 @@ package dev.celestiacraft.motion_value.api.move;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.celestiacraft.motion_value.api.reaction.ReactionWindow;
 import dev.celestiacraft.motion_value.api.rule.Condition;
 import net.minecraft.resources.ResourceLocation;
 
@@ -11,6 +12,7 @@ import java.util.List;
 public class MoveAction {
 	private final int duration;
 	private final List<Window> windows;
+	private final List<ReactionWindow> reactions;
 	private final List<Branch> branches;
 	private final JsonObject data;
 
@@ -21,6 +23,14 @@ public class MoveAction {
 			throw new IllegalArgumentException("Action duration must be positive");
 		}
 		windows = windows(data, duration);
+		List<ReactionWindow> parsedReactions = new ArrayList<>();
+		for (JsonElement entry : MoveJson.array(data, "windows")) {
+			ReactionWindow reaction = ReactionWindow.fromWindow(entry.getAsJsonObject(), duration, rules::condition);
+			if (reaction != null) {
+				parsedReactions.add(reaction);
+			}
+		}
+		reactions = List.copyOf(parsedReactions);
 		List<Branch> parsed = new ArrayList<>();
 		for (JsonElement entry : MoveJson.array(data, "branches")) {
 			parsed.add(new Branch(MoveJson.object(entry, "branch"), duration, rules));
@@ -54,6 +64,10 @@ public class MoveAction {
 
 	public List<Window> getWindows() {
 		return windows;
+	}
+
+	public List<ReactionWindow> getReactionWindows() {
+		return reactions;
 	}
 
 	public List<Branch> getBranches() {

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.celestiacraft.motion_value.MotionValue;
 import dev.celestiacraft.motion_value.api.hunting.HuntingModeApi;
 import dev.celestiacraft.motion_value.common.curios.HuntingWeaponSlot;
+import dev.celestiacraft.motion_value.common.network.ActionNetwork;
 import dev.celestiacraft.motion_value.common.network.HuntingNetwork;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -61,6 +62,9 @@ public class HuntingClient {
 	@SubscribeEvent
 	public static void interaction(InputEvent.InteractionKeyMappingTriggered event) {
 		if ((event.isAttack() || event.isUseItem()) && active()) {
+			if (event.isAttack()) {
+				ActionNetwork.requestAttack();
+			}
 			event.setSwingHand(false);
 			event.setCanceled(true);
 		}

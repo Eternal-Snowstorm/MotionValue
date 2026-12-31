@@ -33,6 +33,7 @@ public class TriggerRegistry {
 			CombatStage.SPECIAL_SUCCESS.getId(), CombatStage.SPECIAL_FAILURE.getId(),
 			CombatStage.DAMAGE_PRE.getId(), CombatStage.DAMAGE_POST.getId(), CombatStage.HIT_POST.getId());
 	private static final ThreadLocal<Set<ResourceLocation>> ACTIVE = ThreadLocal.withInitial(HashSet::new);
+	private static final ThreadLocal<RuleContext> RESOLVING = new ThreadLocal<>();
 	private static final int MAX_DEPTH = 32;
 
 	static {
@@ -86,35 +87,76 @@ public class TriggerRegistry {
 	// 调度方已完成段过滤，此处固定判定、计算和结算的先后关系
 	public Optional<HitReceipt> resolveHit(RuleContext context, List<ModifierEntry> modifiers,
 			Supplier<Reaction> reaction, Function<ModifierSnapshot, DamagePacket> calculate) {
+		return resolveHit(context, modifiers, reaction, calculate, () -> {
+		});
+	}
+
+	public Optional<HitReceipt> resolveHit(RuleContext context, List<ModifierEntry> modifiers,
+			Supplier<Reaction> reaction, Function<ModifierSnapshot, DamagePacket> calculate, Runnable onBlocked) {
 		context.requireServer();
 		AttackContext attack = Objects.requireNonNull(context.getAttack(), "attack");
 		return runHit(context, modifiers, reaction, calculate, (packet) -> {
 			return SomaticsAdapter.resolve(attack, packet);
-		});
+		}, Objects.requireNonNull(onBlocked, "onBlocked"));
 	}
 
 	Optional<HitReceipt> runHit(RuleContext context, List<ModifierEntry> modifiers, Supplier<Reaction> reaction,
 			Function<ModifierSnapshot, DamagePacket> calculate, Function<DamagePacket, HitReceipt> resolve) {
+		return runHit(context, modifiers, reaction, calculate, resolve, () -> {
+		});
+	}
+
+	Optional<HitReceipt> runHit(RuleContext context, List<ModifierEntry> modifiers, Supplier<Reaction> reaction,
+			Function<ModifierSnapshot, DamagePacket> calculate, Function<DamagePacket, HitReceipt> resolve, Runnable onBlocked) {
 		RuleEvent.Pre hit = new RuleEvent.Pre(CombatStage.HIT_PRE, context, modifiers);
-		if (!dispatch(hit)) {
+		ReactionSource source = reaction instanceof ReactionSource pending ? pending : null;
+		if (!dispatch(hit) || (source != null && !source.isActive())) {
 			return Optional.empty();
 		}
 		Reaction result = Objects.requireNonNull(reaction.get(), "reaction");
+		if (result == Reaction.EVADED) {
+			return Optional.empty();
+		}
 		if (result == Reaction.FAILURE) {
 			dispatch(new RuleEvent(CombatStage.SPECIAL_FAILURE.getId(), context));
 		} else if (result != Reaction.NONE) {
-			RuleEvent.SpecialSuccess success = new RuleEvent.SpecialSuccess(context, result == Reaction.CONSUMED);
-			if (!dispatch(success) || success.isConsumed()) {
+			RuleEvent.SpecialSuccess success = new RuleEvent.SpecialSuccess(context, result == Reaction.CONSUMED,
+					source == null ? null : source.getType());
+			if (!dispatch(success) || (source != null && !source.isActive())) {
+				return Optional.empty();
+			}
+			// 削血格挡同样占用本段目标，但仍需提交本次剩余伤害
+			if (source != null && (result != Reaction.CONSUMED || success.isConsumed())) {
+				source.accepted();
+			}
+			if (success.isConsumed() || result == Reaction.BLOCKED) {
+				onBlocked.run();
+			}
+			if (success.isConsumed()) {
 				return Optional.empty();
 			}
 		}
 		RuleEvent.Pre damage = new RuleEvent.Pre(CombatStage.DAMAGE_PRE, context, hit.getModifiers());
-		if (!dispatch(damage)) {
+		if (!dispatch(damage) || (source != null && !source.isActive())) {
 			return Optional.empty();
 		}
 		DamagePacket packet = calculate.apply(ModifierApi.snapshot(damage.getModifiers()));
 		dispatch(RuleEvent.afterDamage(context, packet));
-		HitReceipt receipt = resolve.apply(packet);
+		if (source != null && !source.isActive()) {
+			return Optional.empty();
+		}
+		HitReceipt receipt;
+		RuleContext previous = RESOLVING.get();
+		RESOLVING.set(context);
+		try {
+			receipt = resolve.apply(packet);
+		} finally {
+			if (previous == null) {
+				RESOLVING.remove();
+			} else {
+				RESOLVING.set(previous);
+			}
+		}
 		if (receipt.outcome() == ResolutionOutcome.SETTLED && !receipt.invalidated()) {
 			dispatch(RuleEvent.afterHit(context, packet, receipt));
 		}
@@ -122,6 +164,11 @@ public class TriggerRegistry {
 	}
 
 	// 同一同步调用链内禁止重复进入同名触发点
+	// SC 提交内的原版受击事件不能重复执行反应
+	public static boolean isResolvingHit() {
+		return RESOLVING.get() != null;
+	}
+
 	boolean dispatch(RuleEvent event) {
 		ResourceLocation id = event.getTrigger();
 		Set<ResourceLocation> active = ACTIVE.get();
@@ -151,7 +198,16 @@ public class TriggerRegistry {
 		}
 	}
 
+	// 支持在成功事件通过后才消耗反应窗口
+	public interface ReactionSource extends Supplier<Reaction> {
+		boolean isActive();
+
+		ResourceLocation getType();
+
+		void accepted();
+	}
+
 	public enum Reaction {
-		NONE, FAILURE, SUCCESS, CONSUMED
+		NONE, FAILURE, SUCCESS, CONSUMED, BLOCKED, EVADED
 	}
 }
