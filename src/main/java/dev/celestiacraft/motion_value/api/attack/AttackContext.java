@@ -14,6 +14,7 @@ public class AttackContext {
 	private final LivingEntity target;
 	private final @Nullable BodyPartEntity hitPart;
 	private final HitContext hit;
+	private @Nullable AttackDamage damage;
 
 	// 绑定当前攻击段与选定的命中部位，直接命中宿主时部位为空
 	public AttackContext(ResourceLocation moveId, AttackSegmentHandle segment, LivingEntity target,
@@ -47,5 +48,15 @@ public class AttackContext {
 
 	public HitContext getHit() {
 		return hit;
+	}
+
+	// 仅在本次命中完成攻击侧计算后可读
+	@Nullable
+	public AttackDamage getDamage() {
+		return damage;
+	}
+
+	void setDamage(AttackDamage damage) {
+		this.damage = Objects.requireNonNull(damage, "damage");
 	}
 }

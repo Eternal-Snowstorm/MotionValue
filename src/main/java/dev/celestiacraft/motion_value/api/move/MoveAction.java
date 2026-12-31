@@ -1,0 +1,113 @@
+package dev.celestiacraft.motion_value.api.move;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import dev.celestiacraft.motion_value.api.rule.Condition;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class MoveAction {
+	private final int duration;
+	private final List<Window> windows;
+	private final List<Branch> branches;
+	private final JsonObject data;
+
+	MoveAction(JsonObject data, MoveRules rules) {
+		MoveJson.fields(data, "duration", "windows", "branches", "input", "charge", "channel", "events");
+		duration = MoveJson.integer(data, "duration");
+		if (duration <= 0) {
+			throw new IllegalArgumentException("Action duration must be positive");
+		}
+		windows = windows(data, duration);
+		List<Branch> parsed = new ArrayList<>();
+		for (JsonElement entry : MoveJson.array(data, "branches")) {
+			parsed.add(new Branch(MoveJson.object(entry, "branch"), duration, rules));
+		}
+		branches = List.copyOf(parsed);
+		for (String field : List.of("input", "charge", "channel")) {
+			MoveJson.optionalObject(data, field);
+		}
+		for (JsonElement value : MoveJson.array(data, "events")) {
+			JsonObject event = MoveJson.object(value, "action event");
+			MoveJson.id(event, "type");
+			int tick = MoveJson.integer(event, "tick");
+			if (tick < 0 || tick > duration) {
+				throw new IllegalArgumentException("Event outside action: " + tick);
+			}
+		}
+		this.data = data.deepCopy();
+	}
+
+	static List<Window> windows(JsonObject data, int duration) {
+		List<Window> result = new ArrayList<>();
+		for (JsonElement entry : MoveJson.array(data, "windows")) {
+			result.add(new Window(MoveJson.object(entry, "window"), duration));
+		}
+		return List.copyOf(result);
+	}
+
+	public int getDuration() {
+		return duration;
+	}
+
+	public List<Window> getWindows() {
+		return windows;
+	}
+
+	public List<Branch> getBranches() {
+		return branches;
+	}
+
+	// 输入、蓄力、引导及动作事件由动作运行时读取
+	public JsonObject getData() {
+		return data.deepCopy();
+	}
+
+	public static class Window {
+		private final int start;
+		private final int end;
+
+		private Window(JsonObject window, int duration) {
+			start = MoveJson.integer(window, "start");
+			end = MoveJson.integer(window, "end");
+			if (start < 0 || start >= end || end > duration) {
+				throw new IllegalArgumentException("Invalid action window [" + start + ", " + end + ")");
+			}
+		}
+
+		public int getStart() {
+			return start;
+		}
+
+		public int getEnd() {
+			return end;
+		}
+	}
+
+	public static class Branch {
+		private final ResourceLocation move;
+		private final Window window;
+		private final Condition condition;
+
+		private Branch(JsonObject data, int duration, MoveRules rules) {
+			MoveJson.fields(data, "move", "start", "end", "when");
+			move = MoveJson.id(data, "move");
+			window = new Window(data, duration);
+			condition = data.has("when") ? rules.condition(data.get("when")) : Condition.ALWAYS;
+		}
+
+		public ResourceLocation getMove() {
+			return move;
+		}
+
+		public Window getWindow() {
+			return window;
+		}
+
+		public Condition getCondition() {
+			return condition;
+		}
+	}
+}
