@@ -46,8 +46,7 @@ public class WeaponResourceApi {
 		Objects.requireNonNull(player, "player");
 		Objects.requireNonNull(weapon, "weapon");
 		UUID playerId = player.getUUID();
-		if (weapon.isEmpty()) {
-			removeServer(playerId);
+		if (!HuntingModeApi.isCurrentWeapon(player, weapon)) {
 			return;
 		}
 		WeaponResourceProfile profile = WeaponResourceRegistry.getProfile(weapon.getItem());
@@ -128,7 +127,7 @@ public class WeaponResourceApi {
 		Objects.requireNonNull(player, "player");
 		Objects.requireNonNull(weapon, "weapon");
 		Objects.requireNonNull(resourceId, "resourceId");
-		if (weapon.isEmpty()) {
+		if (!HuntingModeApi.isCurrentWeapon(player, weapon)) {
 			return false;
 		}
 		WeaponResourceProfile profile = WeaponResourceRegistry.getProfile(weapon.getItem());
@@ -146,7 +145,7 @@ public class WeaponResourceApi {
 	public static List<ResourceLocation> getResourceIds(Player player, ItemStack weapon) {
 		Objects.requireNonNull(player, "player");
 		Objects.requireNonNull(weapon, "weapon");
-		if (weapon.isEmpty()) {
+		if (!HuntingModeApi.isCurrentWeapon(player, weapon)) {
 			return List.of();
 		}
 		WeaponResourceProfile profile = WeaponResourceRegistry.getProfile(weapon.getItem());
@@ -238,8 +237,8 @@ public class WeaponResourceApi {
 	private static ResourceSession requireSession(Player player, ItemStack weapon) {
 		Objects.requireNonNull(player, "player");
 		Objects.requireNonNull(weapon, "weapon");
-		if (weapon.isEmpty()) {
-			throw new IllegalArgumentException("Weapon stack is empty");
+		if (!HuntingModeApi.isCurrentWeapon(player, weapon)) {
+			throw new IllegalArgumentException("Expected the current hunting weapon stack");
 		}
 		WeaponResourceProfile profile = WeaponResourceRegistry.getProfile(weapon.getItem());
 		if (profile == null) {

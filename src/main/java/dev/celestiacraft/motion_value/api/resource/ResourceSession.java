@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import dev.celestiacraft.motion_value.api.hunting.HuntingModeApi;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -76,7 +77,17 @@ class ResourceSession {
 	}
 
 	void detach() {
+		if (detached) {
+			return;
+		}
 		this.detached = true;
+		if (writable) {
+			for (Slot slot : slots.values()) {
+				if (!slot.active.isEmpty()) {
+					endActive(slot, WeaponResourceEvents.MelodyEndReason.CLEARED);
+				}
+			}
+		}
 	}
 
 	boolean isDetached() {
@@ -88,7 +99,7 @@ class ResourceSession {
 	}
 
 	void requireActive() {
-		if (detached) {
+		if (detached || (writable && player != null && !HuntingModeApi.isCurrentWeapon(player, weapon))) {
 			throw new IllegalStateException("Weapon resource state is no longer active");
 		}
 	}
@@ -105,7 +116,7 @@ class ResourceSession {
 	}
 
 	private void markSync() {
-		if (writable) {
+		if (isWritable()) {
 			syncAction.run();
 		}
 	}

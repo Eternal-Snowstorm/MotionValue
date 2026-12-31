@@ -551,6 +551,16 @@ public class ResourceTest {
 		check(resetRecorder.last(WeaponResourceEvents.MelodyEnded.class).getReason()
 				== WeaponResourceEvents.MelodyEndReason.RESET, "sequence reset end event");
 		check(EFFECTS.get(EFFECTS.size() - 1).getPhase() == MelodyEffectContext.Phase.END, "sequence reset effect");
+		resetView.playNote(noteOne);
+		resetView.playNote(noteTwo);
+		resetView.activate(melodyPair);
+		resetSession.detach();
+		int ended = EFFECTS.size();
+		check(resetRecorder.last(WeaponResourceEvents.MelodyEnded.class).getReason()
+				== WeaponResourceEvents.MelodyEndReason.CLEARED, "weapon removal ends melody");
+		check(EFFECTS.get(ended - 1).getPhase() == MelodyEffectContext.Phase.END, "weapon removal ends effect");
+		resetSession.detach();
+		check(EFFECTS.size() == ended, "weapon cleanup is idempotent");
 	}
 
 	private static void testSerializationAndMirror() {

@@ -26,6 +26,7 @@ public class HuntingClient {
 	private static final KeyMapping TOGGLE = new KeyMapping("key.motion_value.hunting_mode", KeyConflictContext.IN_GAME,
 			InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.motion_value");
 	private static boolean pressed;
+	private static CompoundTag pending;
 
 	private HuntingClient() {
 	}
@@ -44,6 +45,9 @@ public class HuntingClient {
 			return;
 		}
 		Minecraft game = Minecraft.getInstance();
+		if (pending != null && game.player != null && HuntingModeApi.clientState(game.player, pending)) {
+			pending = null;
+		}
 		boolean clicked = false;
 		while (TOGGLE.consumeClick()) {
 			clicked = true;
@@ -81,16 +85,18 @@ public class HuntingClient {
 		}
 	}
 
+	// 槽位由 Curios 独立同步，先到的快照留到对应武器可用
 	public static void state(CompoundTag data) {
 		Player player = Minecraft.getInstance().player;
-		if (player != null && data != null) {
-			HuntingModeApi.clientState(player, data);
+		if (data != null) {
+			pending = player != null && HuntingModeApi.clientState(player, data) ? null : data;
 		}
 	}
 
 	@SubscribeEvent
 	public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
 		pressed = false;
+		pending = null;
 		HuntingWeaponSlot.updateClient(Set.of());
 		if (event.getPlayer() != null) {
 			HuntingModeApi.clientState(event.getPlayer(), new CompoundTag());

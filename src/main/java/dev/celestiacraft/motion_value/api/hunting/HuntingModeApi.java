@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -24,6 +25,18 @@ public class HuntingModeApi {
 
 	public static ItemStack getWeapon(Player player) {
 		return HuntingWeaponSlot.get(player);
+	}
+
+	// 带栈的资源入口也必须来自当前武器槽，拒绝旧视图与复制栈
+	public static boolean isCurrentWeapon(Player player, ItemStack stack) {
+		if (player instanceof ServerPlayer serverPlayer) {
+			requireServer(serverPlayer);
+			HuntingSession<ItemStack> session = SESSIONS.get(serverPlayer);
+			if (session == null || session.weapon() != stack || !player.isAlive() || player.isRemoved()) {
+				return false;
+			}
+		}
+		return stack != null && !stack.isEmpty() && getWeapon(player) == stack;
 	}
 
 	public static boolean isActive(Player player) {
@@ -95,6 +108,7 @@ public class HuntingModeApi {
 
 	// 登录、重生和跨维度可能复用玩家对象或复制旧数据
 	public static void reset(ServerPlayer player, HuntingModeEvent.Exit reason) {
+		requireServer(player);
 		boolean active = isActive(player);
 		if (SESSIONS.containsKey(player)) {
 			deactivate(player, reason);
@@ -137,6 +151,7 @@ public class HuntingModeApi {
 	}
 
 	public static void tick(ServerPlayer player) {
+		requireServer(player);
 		if (!player.isAlive() || player.isRemoved()) {
 			deactivate(player, HuntingModeEvent.Exit.DEATH);
 			return;
@@ -147,9 +162,13 @@ public class HuntingModeApi {
 			WeaponResourceApi.tick(player, stack);
 			WeaponEnhancementApi.tick(player, stack);
 		}
+		if (session.weapon() != stack) {
+			return;
+		}
 		if (session.takeDirty() && SESSIONS.get(player) == session) {
 			CompoundTag data = new CompoundTag();
 			if (stack != null) {
+				data.putString("item", ForgeRegistries.ITEMS.getKey(stack.getItem()).toString());
 				data.put("resources", WeaponResourceApi.save(player));
 				data.put("enhancements", WeaponEnhancementApi.save(player));
 				player.getPersistentData().put(STATE, data);
@@ -173,16 +192,23 @@ public class HuntingModeApi {
 		}
 	}
 
-	public static void clientState(Player player, CompoundTag data) {
+	public static boolean clientState(Player player, CompoundTag data) {
 		if (!player.level().isClientSide) {
-			return;
+			return false;
 		}
 		if (data.isEmpty()) {
 			clear(player);
-			return;
+			return true;
+		}
+		ItemStack weapon = getWeapon(player);
+		if (weapon.isEmpty() || !data.getString("item").equals(ForgeRegistries.ITEMS.getKey(weapon.getItem()).toString())) {
+			WeaponResourceApi.clear(player);
+			WeaponEnhancementApi.clear(player);
+			return false;
 		}
 		WeaponResourceApi.load(player, data.getCompound("resources"));
 		WeaponEnhancementApi.load(player, data.getCompound("enhancements"));
+		return true;
 	}
 
 	private static void requireServer(ServerPlayer player) {

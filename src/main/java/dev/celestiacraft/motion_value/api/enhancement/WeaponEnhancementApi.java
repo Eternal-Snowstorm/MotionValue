@@ -2,6 +2,7 @@ package dev.celestiacraft.motion_value.api.enhancement;
 
 import dev.celestiacraft.motion_value.api.hunting.HuntingModeApi;
 import dev.celestiacraft.motion_value.api.modifier.ModifierApi;
+import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
 import dev.celestiacraft.motion_value.api.modifier.ModifierSnapshot;
 import dev.celestiacraft.motion_value.api.rule.Condition;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
@@ -39,12 +40,18 @@ public class WeaponEnhancementApi {
 		}
 	}
 
-	// 清理玩家两端的强化态会话, 不触发同步
+	// 单人游戏两侧共用进程，只释放发起侧的会话
 	public static void clear(Player player) {
 		Objects.requireNonNull(player, "player");
 		UUID id = player.getUUID();
-		SERVER.remove(id);
-		CLIENT.remove(id);
+		if (player instanceof ServerPlayer) {
+			EnhancementSession session = SERVER.remove(id);
+			if (session != null) {
+				session.clear();
+			}
+		} else {
+			CLIENT.remove(id);
+		}
 	}
 
 	// 导出当前侧强化态标签供同步或会话暂存
@@ -299,6 +306,12 @@ public class WeaponEnhancementApi {
 		return exit(player, currentWeapon(player), id);
 	}
 
+	// 供命中前事件和其他来源在同一阶段合并
+	public static List<ModifierEntry> entries(Player player) {
+		EnhancementSession session = sessionFor(player, currentWeapon(player));
+		return session == null ? List.of() : session.entries();
+	}
+
 	// 汇总激活强化态当前的稳定修正快照
 	public static ModifierSnapshot modifiers(Player player, ItemStack weapon) {
 		Objects.requireNonNull(player, "player");
@@ -324,12 +337,13 @@ public class WeaponEnhancementApi {
 	private static EnhancementSession serverSession(ServerPlayer player, ItemStack weapon, boolean create) {
 		UUID id = player.getUUID();
 		EnhancementSession existing = SERVER.get(id);
-		if (weapon.isEmpty()) {
+		if (!HuntingModeApi.isCurrentWeapon(player, weapon)) {
 			return null;
 		}
 		Item item = weapon.getItem();
-		if (existing != null && (existing.getItemStack() == null || existing.getItemStack().getItem() != item)) {
+		if (existing != null && existing.getItemStack() != weapon) {
 			SERVER.remove(id, existing);
+			existing.clear();
 			existing = null;
 		}
 		if (WeaponEnhancementRegistry.getBoundEnhancements(item).isEmpty()) {
@@ -353,7 +367,7 @@ public class WeaponEnhancementApi {
 
 	private static EnhancementSession clientSession(Player player, ItemStack weapon) {
 		EnhancementSession existing = CLIENT.get(player.getUUID());
-		if (existing == null || weapon.isEmpty()) {
+		if (existing == null || !HuntingModeApi.isCurrentWeapon(player, weapon)) {
 			return null;
 		}
 		if (existing.getItemStack() == null || existing.getItemStack().getItem() != weapon.getItem()) {

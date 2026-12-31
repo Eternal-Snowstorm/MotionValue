@@ -156,7 +156,8 @@
 
 ## 狩猎模式与 Curios 集成
 
-- 本库以 Curios API 为强制前置(开发锁 5.14.1+1.20.1); 前置依赖与 mods.toml 配置由用户执行; GeckoLib 不属于本库强制前置, 由使用方按表现需要引入.
+- 本库以 Curios API 为双端强制前置。Gradle 与 mods.toml 共用固定版本 5.14.1+1.20.1。GeckoLib 由使用方按表现需要引入。
+- Curios 5.14.1 使用槽位定义文件的相对路径作为槽名。`motion_value:hunting_weapon` 对应 `data/motion_value/curios/slots/hunting_weapon.json`，玩家分配和运行时查询使用 `hunting_weapon`，校验器使用完整 id。装饰品槽同理。
 - 本库自带 Curios 数据: 武器槽 `motion_value:hunting_weapon` 与装饰品槽位类型 `motion_value:decoration_1` 至 `decoration_4`; 槽位定义与玩家实体分配由本库数据包提供, 可用 Curios DataProvider 生成后提交. 本库不内置通用饰品槽位, 不要求全部饰品进入 Curios 槽位; 技能系统读取实际 Curios 槽位物品作为来源. 武器槽 `size=1`, 仅接受本库注册的武器 Item; 武器不强制实现 `ICurioItem` 或调用 `registerCurio`.
 - 玩家将武器放入武器槽后, 才可通过按键请求激活狩猎模式. 默认切换按键为 `B`, 可配置, 按一次切换而非按住. 激活不额外限制必须在安全或非战斗状态, 使用方可通过取消激活请求拒绝特定场景; 按键映射, 状态机与同步由本库提供, Curios 只承载槽位, 存储与同步.
 - 狩猎模式激活时, 武器槽 ItemStack 即唯一战斗武器; 攻击数据, 资源, 强化态与表现来源均以该槽为准, 主手, 副手与快捷栏物品不代替武器. 同一武器内的模式切换与强化态变化允许; 槽中武器被移除, 替换或失效则退出. 激活期间禁止对武器槽的 Curios 换装; 其他模组或命令强制移除时由服务端检测并退出.

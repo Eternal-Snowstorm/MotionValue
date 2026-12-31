@@ -380,15 +380,39 @@ class EnhancementSession {
 		return extinguishFlagInternal(slot);
 	}
 
-	// 汇总所有激活等级强化态的修正条目生成稳定快照
-	synchronized ModifierSnapshot modifiers() {
+	// 武器失效时强制退出，允许使用方撤销布尔增益
+	synchronized void clear() {
+		for (Slot slot : slots.values()) {
+			if (!slot.isActive()) {
+				continue;
+			}
+			int previous = slot.lit ? 1 : slot.level;
+			slot.focusEnabled = false;
+			slot.level = 0;
+			if (slot.lit) {
+				slot.lit = false;
+				slot.remainingTicks = 0;
+				publish(new WeaponEnhancementEvents.FlagExtinguished(context(), slot.id,
+						slot.definition.getType(), WeaponEnhancementEvents.FlagExtinguished.Reason.WEAPON_CLEARED));
+			} else {
+				publish(new WeaponEnhancementEvents.LevelChanged(context(), slot.id, slot.definition.getType(), previous, 0));
+			}
+			publish(new WeaponEnhancementEvents.Exited(context(), slot.id, slot.definition.getType(), previous));
+		}
+	}
+
+	synchronized List<ModifierEntry> entries() {
 		List<ModifierEntry> entries = new ArrayList<>();
 		for (Slot slot : slots.values()) {
 			if (slot.definition instanceof LevelEnhancementDefinition definition && slot.level > 0) {
 				entries.addAll(definition.getModifiers(slot.level));
 			}
 		}
-		return ModifierApi.snapshot(entries);
+		return List.copyOf(entries);
+	}
+
+	synchronized ModifierSnapshot modifiers() {
+		return ModifierApi.snapshot(entries());
 	}
 
 	// 导出激活中的强化态与集中模式状态

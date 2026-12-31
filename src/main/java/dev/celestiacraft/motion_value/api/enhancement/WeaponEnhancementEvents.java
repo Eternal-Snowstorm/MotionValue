@@ -206,7 +206,8 @@ public class WeaponEnhancementEvents {
 	public static class FlagExtinguished extends EnhancementEvent {
 		public enum Reason {
 			MANUAL,
-			EXPIRED
+			EXPIRED,
+			WEAPON_CLEARED
 		}
 
 		private final Reason reason;

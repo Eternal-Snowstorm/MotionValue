@@ -365,6 +365,16 @@ public class EnhancementTest {
 		check(close(levelThree.evaluate("attack", 100.0D), 169.0D), "non-finite modifier entry ignored by snapshot");
 		LevelEnhancementDefinition echoDefinition = (LevelEnhancementDefinition) WeaponEnhancementRegistry.getDefinition(ECHO);
 		check(close(ModifierApi.evaluate(echoDefinition.getModifiers(1), "attack", 100.0D), 121.0D), "definition modifiers usable with ModifierApi");
+		SessionFixture equipped = fixture(ECHO, FLAG_RESET);
+		equipped.session.enterLevel(ECHO, 1, values(20.0D));
+		equipped.session.enterFlag(FLAG_RESET, values(6.0D));
+		equipped.session.setFocusModeEnabled(FLAG_RESET, true);
+		check(close(ModifierApi.evaluate(equipped.session.entries(), "attack", 100.0D), 121.0D), "mergeable modifiers");
+		equipped.session.clear();
+		equipped.session.clear();
+		check(equipped.session.entries().isEmpty() && !equipped.session.isFocusModeEnabled(FLAG_RESET), "remove modifiers and focus");
+		check(equipped.recorder.count(WeaponEnhancementEvents.Exited.class) == 2, "one exit per active enhancement");
+		check(equipped.recorder.count(WeaponEnhancementEvents.FlagExtinguished.class) == 1, "forced flag cleanup");
 	}
 
 	private static void testFlagRefreshPoliciesAndExpiry() {
