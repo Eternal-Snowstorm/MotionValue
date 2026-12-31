@@ -1,0 +1,10 @@
+{
+	"size": 0,
+	"operation": "SET",
+	"order": 14,
+	"add_cosmetic": false,
+	"render_toggle": false,
+	"validators": [
+		"motion_value:decoration_4"
+	]
+}

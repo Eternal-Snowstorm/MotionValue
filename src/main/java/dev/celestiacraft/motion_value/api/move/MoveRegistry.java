@@ -171,6 +171,17 @@ public class MoveRegistry {
 			});
 		}
 
+		// 数据包只在服务端解析，客户端槽位校验仅需武器 id
+		public Set<ResourceLocation> weaponIds() {
+			Set<ResourceLocation> ids = new HashSet<>();
+			for (AttackerDefinition owner : attackers.values()) {
+				if (owner.getKind() == AttackerDefinition.Kind.WEAPON) {
+					ids.add(owner.getId());
+				}
+			}
+			return Set.copyOf(ids);
+		}
+
 		public Optional<AttackerDefinition> monster(EntityType<?> type) {
 			return attacker(ForgeRegistries.ENTITY_TYPES.getKey(type)).filter((owner) -> {
 				return owner.getKind() == AttackerDefinition.Kind.MONSTER;

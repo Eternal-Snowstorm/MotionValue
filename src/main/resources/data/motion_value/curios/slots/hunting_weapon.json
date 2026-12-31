@@ -1,0 +1,10 @@
+{
+	"size": 1,
+	"operation": "SET",
+	"order": 10,
+	"add_cosmetic": false,
+	"render_toggle": false,
+	"validators": [
+		"motion_value:hunting_weapon"
+	]
+}

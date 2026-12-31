@@ -1,8 +1,11 @@
 package dev.celestiacraft.motion_value;
 
+import dev.celestiacraft.motion_value.common.curios.HuntingWeaponSlot;
+import dev.celestiacraft.motion_value.common.network.HuntingNetwork;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -17,6 +20,14 @@ public class MotionValue {
 
 	public MotionValue(FMLJavaModLoadingContext context) {
 		IEventBus bus = context.getModEventBus();
+		bus.addListener(this::setup);
+	}
+
+	private void setup(FMLCommonSetupEvent event) {
+		event.enqueueWork(() -> {
+			HuntingWeaponSlot.register();
+			HuntingNetwork.register();
+		});
 	}
 
 	public static ResourceLocation loadResource(String path) {

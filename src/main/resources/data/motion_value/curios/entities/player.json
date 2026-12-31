@@ -1,0 +1,12 @@
+{
+	"entities": [
+		"minecraft:player"
+	],
+	"slots": [
+		"hunting_weapon",
+		"decoration_1",
+		"decoration_2",
+		"decoration_3",
+		"decoration_4"
+	]
+}

@@ -61,6 +61,12 @@ sourceSets.main.resources {
 }
 
 repositories {
+	maven {
+		url = 'https://maven.theillusivec4.top/'
+		content {
+			includeModule 'top.theillusivec4.curios', 'curios-forge'
+		}
+	}
 	flatDir {
 		dirs 'libs'
 		content {
@@ -73,6 +79,7 @@ dependencies {
 	minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
 	implementation fg.deobf('top.matcha:somatics_core:1.0.0')
+	implementation fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
 }
 
 tasks.matching { it.name in ['runClient', 'runServer', 'runGameTestServer', 'runData'] }.configureEach {
@@ -84,7 +91,8 @@ tasks.named('processResources', ProcessResources).configure {
 							 forge_version       : forge_version, forge_version_range: forge_version_range,
 							 loader_version_range: loader_version_range,
 							 mod_id              : mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
-							 mod_authors         : mod_authors, mod_description: mod_description,]
+							 mod_authors         : mod_authors, mod_description: mod_description,
+							 curios_version      : curios_version,]
 
 	inputs.properties replaceProperties
 
