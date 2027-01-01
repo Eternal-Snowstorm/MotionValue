@@ -12,10 +12,11 @@ import top.matcha.somatics.api.damage.HitReceipt;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 public class RuleEvent extends Event {
 	private final ResourceLocation trigger;
-	private final RuleContext context;
+	private RuleContext context;
 	private final @Nullable DamagePacket packet;
 	private final @Nullable HitReceipt receipt;
 
@@ -37,7 +38,14 @@ public class RuleEvent extends Event {
 
 	// 后置阶段保留同一份伤害包和正式回执
 	public static RuleEvent afterHit(RuleContext context, DamagePacket packet, HitReceipt receipt) {
-		return new RuleEvent(CombatStage.HIT_POST.getId(), context, Objects.requireNonNull(packet), Objects.requireNonNull(receipt));
+		return settled(CombatStage.HIT_POST, context, packet, receipt);
+	}
+
+	public static RuleEvent settled(CombatStage stage, RuleContext context, DamagePacket packet, HitReceipt receipt) {
+		if (stage != CombatStage.HIT_POST && stage != CombatStage.CRITICAL && stage != CombatStage.WEAKNESS) {
+			throw new IllegalArgumentException("Expected a settled hit stage");
+		}
+		return new RuleEvent(stage.getId(), context, Objects.requireNonNull(packet), Objects.requireNonNull(receipt));
 	}
 
 	public ResourceLocation getTrigger() {
@@ -46,6 +54,18 @@ public class RuleEvent extends Event {
 
 	public RuleContext getContext() {
 		return context;
+	}
+
+	// 同步执行技能规则，保留本次事件的取消、回执和修正列表
+	public boolean withSkillLevel(int level, BooleanSupplier action) {
+		RuleContext previous = context;
+		context = new RuleContext(previous.getCaster(), previous.getSource(), previous.getTarget(),
+				previous.getAttack(), level, previous.getValues());
+		try {
+			return action.getAsBoolean();
+		} finally {
+			context = previous;
+		}
 	}
 
 	@Nullable

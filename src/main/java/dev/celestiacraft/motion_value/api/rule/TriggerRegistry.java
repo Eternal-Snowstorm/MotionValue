@@ -1,11 +1,13 @@
 package dev.celestiacraft.motion_value.api.rule;
 
 import dev.celestiacraft.motion_value.api.attack.AttackContext;
+import dev.celestiacraft.motion_value.api.attack.AttackDamage;
 import dev.celestiacraft.motion_value.api.event.CombatStage;
 import dev.celestiacraft.motion_value.api.event.RuleEvent;
 import dev.celestiacraft.motion_value.api.modifier.ModifierApi;
 import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
 import dev.celestiacraft.motion_value.api.modifier.ModifierSnapshot;
+import dev.celestiacraft.motion_value.api.skill.SkillApi;
 import dev.celestiacraft.motion_value.common.somatics.SomaticsAdapter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
@@ -25,13 +27,15 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 public class TriggerRegistry {
 	private static final Set<ResourceLocation> TRIGGERS = ConcurrentHashMap.newKeySet();
 	private static final Set<ResourceLocation> HIT_STAGES = Set.of(CombatStage.HIT_PRE.getId(),
 			CombatStage.SPECIAL_SUCCESS.getId(), CombatStage.SPECIAL_FAILURE.getId(),
-			CombatStage.DAMAGE_PRE.getId(), CombatStage.DAMAGE_POST.getId(), CombatStage.HIT_POST.getId());
+			CombatStage.DAMAGE_PRE.getId(), CombatStage.DAMAGE_POST.getId(), CombatStage.CRITICAL.getId(),
+			CombatStage.WEAKNESS.getId(), CombatStage.HIT_POST.getId());
 	private static final ThreadLocal<Set<ResourceLocation>> ACTIVE = ThreadLocal.withInitial(HashSet::new);
 	private static final ThreadLocal<RuleContext> RESOLVING = new ThreadLocal<>();
 	private static final int MAX_DEPTH = 32;
@@ -145,11 +149,29 @@ public class TriggerRegistry {
 		if (source != null && !source.isActive()) {
 			return Optional.empty();
 		}
-		HitReceipt receipt;
+		HitReceipt receipt = submit(context, () -> {
+			return resolve.apply(packet);
+		});
+		if (receipt.outcome() == ResolutionOutcome.SETTLED && !receipt.invalidated()) {
+			AttackContext attack = context.getAttack();
+			AttackDamage damageResult = attack == null ? null : attack.getDamage();
+			if (damageResult != null && !AttackDamage.NORMAL.equals(damageResult.getCriticalType())) {
+				dispatch(RuleEvent.settled(CombatStage.CRITICAL, context, packet, receipt));
+			}
+			if (damageResult != null && damageResult.isWeaknessApplied()) {
+				dispatch(RuleEvent.settled(CombatStage.WEAKNESS, context, packet, receipt));
+			}
+			dispatch(RuleEvent.afterHit(context, packet, receipt));
+		}
+		return Optional.of(receipt);
+	}
+
+	// 追加伤害与主命中共用原版事件防重边界
+	static HitReceipt submit(RuleContext context, Supplier<HitReceipt> resolve) {
 		RuleContext previous = RESOLVING.get();
 		RESOLVING.set(context);
 		try {
-			receipt = resolve.apply(packet);
+			return resolve.get();
 		} finally {
 			if (previous == null) {
 				RESOLVING.remove();
@@ -157,10 +179,6 @@ public class TriggerRegistry {
 				RESOLVING.set(previous);
 			}
 		}
-		if (receipt.outcome() == ResolutionOutcome.SETTLED && !receipt.invalidated()) {
-			dispatch(RuleEvent.afterHit(context, packet, receipt));
-		}
-		return Optional.of(receipt);
 	}
 
 	// SC 提交内的原版受击事件不能重复执行反应
@@ -176,11 +194,20 @@ public class TriggerRegistry {
 			return false;
 		}
 		try {
-			for (Rule rule : rules.getOrDefault(id, List.of())) {
-				rule.execute(event);
-				if (event.isCanceled()) {
-					return false;
+			List<Rule> local = rules.getOrDefault(id, List.of());
+			int[] cursor = {0};
+			IntConsumer through = (priority) -> {
+				while (!event.isCanceled() && cursor[0] < local.size()
+						&& local.get(cursor[0]).getPriority() >= priority) {
+					local.get(cursor[0]++).execute(event);
 				}
+			};
+			if (event.getContext().getCaster() != null) {
+				SkillApi.trigger(event, through);
+			}
+			through.accept(Integer.MIN_VALUE);
+			if (event.isCanceled()) {
+				return false;
 			}
 			publisher.accept(event);
 			return !event.isCanceled();

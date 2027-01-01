@@ -19,7 +19,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class HuntingNetwork {
-	private static final String VERSION = "1";
+	private static final String VERSION = "2";
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(MotionValue.loadResource("hunting"), () -> {
 		return VERSION;
 	}, VERSION::equals, VERSION::equals);
@@ -62,6 +62,14 @@ public class HuntingNetwork {
 				}).consumerMainThread((message, context) -> {
 					HuntingWeaponSlot.updateClient(message.ids);
 				}).add();
+		CHANNEL.messageBuilder(CombatInput.class, 4, NetworkDirection.PLAY_TO_SERVER)
+				.encoder(CombatInput::write).decoder(CombatInput::read).consumerMainThread((message, context) -> {
+					message.handle(context.get().getSender());
+				}).add();
+	}
+
+	public static void input(CombatInput input) {
+		CHANNEL.sendToServer(input);
 	}
 
 	public static void toggle() {

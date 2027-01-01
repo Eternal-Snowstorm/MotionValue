@@ -201,6 +201,7 @@ public class SkillDefinition {
 			copy.put(level, List.copyOf(rules));
 		}
 		if (!allRules.isEmpty()) {
+			SkillTriggers.ensureRegistered();
 			new TriggerRegistry(allRules);
 		}
 		return Map.copyOf(copy);

@@ -1,5 +1,8 @@
 package dev.celestiacraft.motion_value;
 
+import dev.celestiacraft.motion_value.api.rule.RiderDamageEffect;
+import dev.celestiacraft.motion_value.api.skill.SkillTriggers;
+import dev.celestiacraft.motion_value.common.attack.DeflectionPhaseHandler;
 import dev.celestiacraft.motion_value.common.curios.HuntingWeaponSlot;
 import dev.celestiacraft.motion_value.common.network.HuntingNetwork;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +28,9 @@ public class MotionValue {
 
 	private void setup(FMLCommonSetupEvent event) {
 		event.enqueueWork(() -> {
+			SkillTriggers.ensureRegistered();
+			RiderDamageEffect.register();
+			DeflectionPhaseHandler.register();
 			HuntingWeaponSlot.register();
 			HuntingNetwork.register();
 		});

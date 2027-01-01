@@ -2,12 +2,10 @@ package dev.celestiacraft.motion_value.common.network;
 
 import dev.celestiacraft.motion_value.MotionValue;
 import dev.celestiacraft.motion_value.api.action.ActionPhase;
-import dev.celestiacraft.motion_value.api.action.ActionRuntimeApi;
 import dev.celestiacraft.motion_value.api.action.ActionSnapshot;
 import dev.celestiacraft.motion_value.client.ActionClient;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
@@ -17,30 +15,20 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public class ActionNetwork {
-	private static final String VERSION = "1";
+	private static final String VERSION = "2";
 	private static SimpleChannel channel;
 	private static boolean registered;
 
 	private ActionNetwork() {
 	}
 
-	// 注册动作意图请求与只读快照消息
+	// 注册只读动作快照消息
 	public static synchronized void register() {
 		if (registered) {
 			return;
 		}
 		registered = true;
 		SimpleChannel channel = channel();
-		channel.messageBuilder(AttackRequest.class, 0, NetworkDirection.PLAY_TO_SERVER)
-				.encoder((message, buffer) -> {
-				}).decoder((buffer) -> {
-					return new AttackRequest();
-				}).consumerMainThread((message, context) -> {
-					ServerPlayer player = context.get().getSender();
-					if (player != null) {
-						ActionRuntimeApi.handleAttackRequest(player);
-					}
-				}).add();
 		channel.messageBuilder(SnapshotMessage.class, 1, NetworkDirection.PLAY_TO_CLIENT)
 				.encoder((message, buffer) -> {
 					writeSnapshot(buffer, message.snapshot);
@@ -49,11 +37,6 @@ public class ActionNetwork {
 				}).consumerMainThread((message, context) -> {
 					ActionClient.accept(message.snapshot);
 				}).add();
-	}
-
-	// 客户端发送攻击意图, 不携带招式与目标
-	public static void requestAttack() {
-		channel().sendToServer(new AttackRequest());
 	}
 
 	// 向追踪该实体的客户端发送只读动作快照
@@ -78,6 +61,8 @@ public class ActionNetwork {
 		buffer.writeVarInt(snapshot.getEntityId());
 		buffer.writeBoolean(snapshot.isActive());
 		if (!snapshot.isActive()) {
+			writeOptionalId(buffer, snapshot.getMode());
+			buffer.writeBoolean(snapshot.isAiming());
 			return;
 		}
 		UUID actorId = snapshot.getActorId();
@@ -89,6 +74,15 @@ public class ActionNetwork {
 		buffer.writeVarInt(snapshot.getDuration());
 		buffer.writeVarInt(snapshot.getHitStopRemaining());
 		buffer.writeVarInt(snapshot.getPhase().ordinal());
+		writeOptionalId(buffer, snapshot.getMode());
+		buffer.writeVarInt(snapshot.getChargeLevel());
+		buffer.writeVarInt(snapshot.getChargeTicks());
+		buffer.writeVarInt(snapshot.getChargeMax());
+		buffer.writeBoolean(snapshot.isCharging());
+		buffer.writeBoolean(snapshot.isChanneling());
+		writeOptionalId(buffer, snapshot.getBufferedInput());
+		writeOptionalId(buffer, snapshot.getPendingMove());
+		buffer.writeBoolean(snapshot.isAiming());
 	}
 
 	// 解码动作快照
@@ -96,7 +90,8 @@ public class ActionNetwork {
 		int entityId = buffer.readVarInt();
 		boolean active = buffer.readBoolean();
 		if (!active) {
-			return ActionSnapshot.idle(entityId, null);
+			return new ActionSnapshot(false, entityId, null, null, 0L, 0, 0, 0, ActionPhase.IDLE,
+					readOptionalId(buffer), 0, 0, 0, false, false, null, null, buffer.readBoolean());
 		}
 		UUID actorId = buffer.readUUID();
 		ResourceLocation moveId = buffer.readResourceLocation();
@@ -107,10 +102,34 @@ public class ActionNetwork {
 		int ordinal = buffer.readVarInt();
 		ActionPhase[] phases = ActionPhase.values();
 		ActionPhase phase = ordinal >= 0 && ordinal < phases.length ? phases[ordinal] : ActionPhase.IDLE;
-		return new ActionSnapshot(true, entityId, actorId, moveId, instanceId, tick, duration, hitStop, phase);
+		ResourceLocation mode = readOptionalId(buffer);
+		int chargeLevel = buffer.readVarInt();
+		int chargeTicks = buffer.readVarInt();
+		int chargeMax = buffer.readVarInt();
+		boolean charging = buffer.readBoolean();
+		boolean channeling = buffer.readBoolean();
+		ResourceLocation bufferedInput = readOptionalId(buffer);
+		ResourceLocation pendingMove = readOptionalId(buffer);
+		boolean aiming = buffer.readBoolean();
+		return new ActionSnapshot(true, entityId, actorId, moveId, instanceId, tick, duration, hitStop, phase,
+				mode, chargeLevel, chargeTicks, chargeMax, charging, channeling, bufferedInput, pendingMove,
+				aiming);
 	}
 
-	private static class AttackRequest {
+	// 写入可空的资源 id
+	private static void writeOptionalId(FriendlyByteBuf buffer, ResourceLocation id) {
+		buffer.writeBoolean(id != null);
+		if (id != null) {
+			buffer.writeResourceLocation(id);
+		}
+	}
+
+	// 读取可空的资源 id
+	private static ResourceLocation readOptionalId(FriendlyByteBuf buffer) {
+		if (!buffer.readBoolean()) {
+			return null;
+		}
+		return buffer.readResourceLocation();
 	}
 
 	private static class SnapshotMessage {

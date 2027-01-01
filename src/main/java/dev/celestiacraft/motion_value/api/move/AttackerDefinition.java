@@ -2,6 +2,7 @@ package dev.celestiacraft.motion_value.api.move;
 
 import com.google.gson.JsonObject;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Map;
@@ -21,13 +22,15 @@ public class AttackerDefinition {
 	private final Map<ResourceLocation, Double> accumulation;
 	private final int maxSharpness;
 	private final int initialSharpness;
+	private final boolean ranged;
 	private final Set<ResourceLocation> modes;
+	private final @Nullable ResourceLocation defaultMode;
 	private final Set<ResourceLocation> enhancements;
 
 	// id 对应武器物品或怪物类型，斩味只保存初始化参数
 	AttackerDefinition(ResourceLocation id, JsonObject data) {
 		MoveJson.fields(data, "kind", "attack", "multiplier", "affinity", "elements", "accumulation",
-				"max_sharpness", "sharpness", "modes", "enhancements");
+				"max_sharpness", "sharpness", "input_profile", "modes", "default_mode", "enhancements");
 		this.id = id;
 		kind = Kind.valueOf(MoveJson.string(data.get("kind"), "kind").toUpperCase(Locale.ROOT));
 		attack = MoveJson.amount(data, "attack", -1.0F);
@@ -44,7 +47,20 @@ public class AttackerDefinition {
 		if (initialSharpness > maxSharpness) {
 			throw new IllegalArgumentException("Initial sharpness exceeds maximum");
 		}
+		String profile = data.has("input_profile") ? MoveJson.string(data.get("input_profile"), "input_profile") : "melee";
+		if (profile.equals("ranged")) {
+			ranged = true;
+		} else if (profile.equals("melee")) {
+			ranged = false;
+		} else {
+			throw new IllegalArgumentException("Unknown input profile: " + profile);
+		}
 		modes = MoveJson.ids(data, "modes");
+		ResourceLocation declaredMode = MoveJson.optionalId(data, "default_mode");
+		if (declaredMode != null && !modes.contains(declaredMode)) {
+			throw new IllegalArgumentException("Default mode not declared: " + declaredMode);
+		}
+		defaultMode = declaredMode;
 		enhancements = MoveJson.ids(data, "enhancements");
 	}
 
@@ -84,8 +100,17 @@ public class AttackerDefinition {
 		return initialSharpness;
 	}
 
+	public boolean isRanged() {
+		return ranged;
+	}
+
 	public Set<ResourceLocation> getModes() {
 		return modes;
+	}
+
+	@Nullable
+	public ResourceLocation getDefaultMode() {
+		return defaultMode;
 	}
 
 	public Set<ResourceLocation> getEnhancements() {

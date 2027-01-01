@@ -2,6 +2,7 @@ package dev.celestiacraft.motion_value.api.action;
 
 import dev.celestiacraft.motion_value.MotionValue;
 import dev.celestiacraft.motion_value.api.attack.AttackSegmentRuntime;
+import dev.celestiacraft.motion_value.api.attack.DeflectionControl;
 import dev.celestiacraft.motion_value.api.enhancement.WeaponEnhancementApi;
 import dev.celestiacraft.motion_value.api.enhancement.WeaponEnhancementRegistry;
 import dev.celestiacraft.motion_value.api.event.CombatStage;
@@ -9,11 +10,15 @@ import dev.celestiacraft.motion_value.api.hunting.HuntingModeApi;
 import dev.celestiacraft.motion_value.api.move.MoveAction;
 import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.move.MoveRegistry;
+import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
+import dev.celestiacraft.motion_value.api.modifier.ModifierSnapshot;
 import dev.celestiacraft.motion_value.api.resource.WeaponResourceApi;
 import dev.celestiacraft.motion_value.api.resource.WeaponResourceDefinition;
 import dev.celestiacraft.motion_value.api.resource.WeaponResourceRegistry;
+import dev.celestiacraft.motion_value.api.rule.Condition;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.api.rule.RuleValues;
+import dev.celestiacraft.motion_value.api.skill.SkillApi;
 import dev.celestiacraft.motion_value.common.attack.AttackDispatcher;
 import dev.celestiacraft.motion_value.common.event.ActionEndedEvent;
 import dev.celestiacraft.motion_value.common.event.ActionInterruptedEvent;
@@ -40,6 +45,13 @@ import java.util.UUID;
 
 public class ActionRuntimeApi {
 	public static final ResourceLocation ATTACK_INPUT = MotionValue.loadResource("attack");
+	public static final ResourceLocation SECONDARY_INPUT = MotionValue.loadResource("secondary");
+	public static final ResourceLocation SPECIAL_INPUT = MotionValue.loadResource("special");
+	public static final ResourceLocation ROLL_INPUT = MotionValue.loadResource("roll");
+	public static final ResourceLocation SHOOT_INPUT = MotionValue.loadResource("shoot");
+	public static final ResourceLocation AIM_INPUT = MotionValue.loadResource("aim");
+	public static final ResourceLocation RELOAD_INPUT = MotionValue.loadResource("reload");
+	public static final ResourceLocation COMBO_INPUT = MotionValue.loadResource("combo");
 	private static final ActionCore CORE = new ActionCore(new ProductionHooks());
 
 	private ActionRuntimeApi() {
@@ -106,22 +118,17 @@ public class ActionRuntimeApi {
 	// 处理客户端攻击意图, 招式只由服务端映射决定
 	public static ActionStartResult handleAttackRequest(ServerPlayer player) {
 		Objects.requireNonNull(player, "player");
-		if (!HuntingModeApi.isActive(player)) {
-			return ActionStartResult.HUNTING_INACTIVE;
+		return input(player, ATTACK_INPUT, true);
+	}
+
+	// 处理服务端输入意图, 松开只释放蓄力或引导
+	public static ActionStartResult input(ServerPlayer player, ResourceLocation inputId, boolean pressed) {
+		Objects.requireNonNull(player, "player");
+		Objects.requireNonNull(inputId, "inputId");
+		if (pressed && DeflectionControl.locked(player)) {
+			return ActionStartResult.ALREADY_ACTING;
 		}
-		ItemStack weapon = HuntingModeApi.getWeapon(player);
-		if (weapon == null || weapon.isEmpty() || !HuntingModeApi.isCurrentWeapon(player, weapon)) {
-			return ActionStartResult.INVALID_WEAPON;
-		}
-		ResourceLocation attackerId = ForgeRegistries.ITEMS.getKey(weapon.getItem());
-		if (attackerId == null) {
-			return ActionStartResult.INVALID_WEAPON;
-		}
-		ResourceLocation moveId = CORE.inputMove(attackerId, ATTACK_INPUT);
-		if (moveId == null) {
-			return ActionStartResult.NO_INPUT;
-		}
-		return CORE.start(new LivingActor(player), moveId, null);
+		return CORE.input(new LivingActor(player), inputId, pressed);
 	}
 
 	// 按服务端世界 tick 推进该世界的动作
@@ -213,6 +220,25 @@ public class ActionRuntimeApi {
 	public static ActionPhase getPhase(LivingEntity actor) {
 		Objects.requireNonNull(actor, "actor");
 		return CORE.phase(new LivingActor(actor));
+	}
+
+	// 返回当前模式, 未设置时使用攻击者默认模式
+	@Nullable
+	public static ResourceLocation getMode(LivingEntity actor) {
+		Objects.requireNonNull(actor, "actor");
+		return CORE.mode(new LivingActor(actor));
+	}
+
+	// 返回当前动作启动时固化的修正快照
+	public static ModifierSnapshot getModifiers(LivingEntity actor) {
+		Objects.requireNonNull(actor, "actor");
+		return CORE.modifiers(new LivingActor(actor));
+	}
+
+	// 查询玩家或怪物当前是否按住瞄准
+	public static boolean isAiming(LivingEntity actor) {
+		Objects.requireNonNull(actor, "actor");
+		return CORE.isAiming(new LivingActor(actor));
 	}
 
 	// 反应条件读取防守方启动时的数值
@@ -458,22 +484,79 @@ public class ActionRuntimeApi {
 		}
 
 		@Override
+		@Nullable
+		public ResourceLocation initialMode(ActionCore.ActorHandle actor) {
+			ResourceLocation attackerId = actor.attackerId();
+			if (attackerId == null) {
+				return null;
+			}
+			return MoveRegistry.INSTANCE.snapshot().attacker(attackerId).map((owner) -> {
+				return owner.getDefaultMode();
+			}).orElse(null);
+		}
+
+		@Override
+		public List<ModifierEntry> modifiers(ActionCore.ActorHandle actor) {
+			LivingEntity entity = actor.entity();
+			ItemStack weapon = actor.weapon();
+			if (!(entity instanceof ServerPlayer player) || weapon.isEmpty()) {
+				return List.of();
+			}
+			List<ModifierEntry> entries = new ArrayList<>();
+			entries.addAll(WeaponEnhancementApi.entries(player));
+			entries.addAll(SkillApi.entries(player));
+			return entries;
+		}
+
+		@Override
+		public boolean testCondition(Condition condition, RuleContext context) {
+			return condition.test(context);
+		}
+
+		@Override
 		public void actionStart(ActionContext context) {
 			fireTrigger(context, CombatStage.ACTION_START);
+			if (ROLL_INPUT.equals(context.getInputId())) {
+				fireTrigger(context, CombatStage.ROLL_START);
+			}
 		}
 
 		@Override
 		public void actionEnd(ActionContext context) {
-			fireTrigger(context, CombatStage.ACTION_END);
+			actionEnd(context, context.getValues());
+		}
+
+		@Override
+		public void actionEnd(ActionContext context, RuleValues values) {
+			fireTrigger(context, CombatStage.ACTION_END, values);
+			if (ROLL_INPUT.equals(context.getInputId())) {
+				fireTrigger(context, CombatStage.ROLL_END, values);
+			}
+		}
+
+		@Override
+		public void branchTriggered(ActionContext context, ResourceLocation targetMove, RuleValues values) {
+			fireTrigger(context, CombatStage.BRANCH, values);
+		}
+
+		@Override
+		public void modeChanged(ActionContext context, @Nullable ResourceLocation previous,
+				ResourceLocation target, RuleValues values) {
+			fireTrigger(context, CombatStage.MODE_SWITCH, values);
 		}
 
 		// 触发所选招式在指定动作阶段注册的规则
 		private void fireTrigger(ActionContext context, CombatStage stage) {
+			fireTrigger(context, stage, context.getValues());
+		}
+
+		// 使用指定数值触发所选招式的规则
+		private void fireTrigger(ActionContext context, CombatStage stage, RuleValues values) {
 			LivingEntity actor = context.getActor();
 			if (actor == null) {
 				return;
 			}
-			RuleContext rules = new RuleContext(actor, actor, null, null, 0, context.getValues());
+			RuleContext rules = new RuleContext(actor, actor, null, null, 0, values);
 			context.getDefinition().getTriggers().fire(stage.getId(), rules);
 		}
 	}

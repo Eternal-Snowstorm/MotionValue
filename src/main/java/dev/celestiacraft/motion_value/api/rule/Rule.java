@@ -31,9 +31,19 @@ public class Rule {
 		return priority;
 	}
 
-	void execute(RuleEvent event) {
+	// 技能只对匹配的触发点和成功执行的条件开始计时
+	public boolean execute(RuleEvent event, int skillLevel) {
+		if (!trigger.equals(event.getTrigger()) || event.isCanceled()) {
+			return false;
+		}
+		return event.withSkillLevel(skillLevel, () -> {
+			return execute(event);
+		});
+	}
+
+	boolean execute(RuleEvent event) {
 		if (!condition.matches(event.getContext())) {
-			return;
+			return false;
 		}
 		for (EffectRegistry.Effect effect : effects) {
 			effect.apply(event);
@@ -41,5 +51,6 @@ public class Rule {
 				break;
 			}
 		}
+		return true;
 	}
 }

@@ -20,7 +20,7 @@ public class ActionClient {
 
 	// 保存服务端下发的只读动作镜像
 	public static void accept(ActionSnapshot snapshot) {
-		if (!snapshot.isActive()) {
+		if (!snapshot.isActive() && !snapshot.isAiming() && snapshot.getMode() == null) {
 			SNAPSHOTS.remove(snapshot.getEntityId());
 			return;
 		}

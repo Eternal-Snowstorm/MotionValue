@@ -12,6 +12,7 @@ public class DamageStats {
 	public static final String CRITICAL_MULTIPLIER = "motion_value:critical_multiplier";
 	public static final String ELEMENT_CRITICAL_MULTIPLIER = "motion_value:element_critical_multiplier";
 	public static final String STAGGER_TIME = "motion_value:stagger_time";
+	public static final String SHARPNESS_COST = "motion_value:sharpness_cost";
 
 	private DamageStats() {
 	}

@@ -38,6 +38,7 @@ public class RuleTest {
 	public static void main(String[] args) {
 		testConditions();
 		testDispatch();
+		testSkillExecution();
 		testRecursion();
 		testHitSequence();
 		testCancellation();
@@ -120,6 +121,33 @@ public class RuleTest {
 		expect(IllegalArgumentException.class, () -> {
 			new TriggerRegistry(List.of(new Rule(id("missing"), 0, Condition.ALWAYS, List.of(EffectRegistry.bind(KEY, params)))));
 		});
+	}
+
+	// 技能共享事件写入，等级只在当前调用内可见
+	private static void testSkillExecution() {
+		ResourceLocation effectId = id("skill_pre");
+		EffectRegistry.register(effectId, (event) -> {
+			check(event.getContext().getSkillLevel() == 4, "skill level visible in effect");
+			RuleEvent.Pre pre = (RuleEvent.Pre) event;
+			pre.addModifier(new ModifierEntry("power", ModifierStage.FLAT, 2.0D, 0));
+			pre.setCanceled(true);
+		});
+		JsonObject args = new JsonObject();
+		args.addProperty("min", 4);
+		Rule rule = new Rule(CombatStage.HIT_PRE.getId(), 0, ConditionRegistry.bind(id("minimum"), args),
+				List.of(EffectRegistry.bind(effectId)));
+		RuleEvent.Pre pre = new RuleEvent.Pre(CombatStage.HIT_PRE, CONTEXT, List.of());
+		check(!rule.execute(new RuleEvent(KEY, CONTEXT), 4), "ignore unrelated skill trigger");
+		check(!rule.execute(pre, 3) && pre.getContext() == CONTEXT, "unmet skill condition");
+		check(rule.execute(pre, 4), "matched skill rule");
+		check(pre.getContext() == CONTEXT && pre.getModifiers().size() == 1, "shared skill modifier");
+		check(pre.isCanceled() && !rule.execute(pre, 4), "skill cancellation stops later effects");
+		expect(IllegalStateException.class, () -> {
+			pre.withSkillLevel(6, () -> {
+				throw new IllegalStateException("effect failed");
+			});
+		});
+		check(pre.getContext() == CONTEXT, "level restored after exception");
 	}
 
 	private static void testRecursion() {

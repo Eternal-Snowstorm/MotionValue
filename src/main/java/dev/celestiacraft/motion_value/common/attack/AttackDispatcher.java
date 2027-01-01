@@ -8,8 +8,10 @@ import dev.celestiacraft.motion_value.api.attack.AttackSegmentHandle;
 import dev.celestiacraft.motion_value.api.attack.AttackSegmentRuntime;
 import dev.celestiacraft.motion_value.api.attack.AttackSettings;
 import dev.celestiacraft.motion_value.api.attack.DamageInput;
+import dev.celestiacraft.motion_value.api.attack.DeflectionControl;
 import dev.celestiacraft.motion_value.api.attack.HitPart;
 import dev.celestiacraft.motion_value.api.attack.HitVolume;
+import dev.celestiacraft.motion_value.api.attack.SharpnessTier;
 import dev.celestiacraft.motion_value.api.attack.SweptVolume;
 import dev.celestiacraft.motion_value.api.attack.WorldVolume;
 import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
@@ -279,6 +281,8 @@ public class AttackDispatcher {
 				return hitStop;
 			}
 			Optional<HitReceipt> receipt = AttackDamage.resolve(ruleContext, move, input, modifiers, reaction, onBlocked);
+			boolean sharpnessEnabled = segment.getDamage().usesSharpness() && input.getSharpness() != SharpnessTier.NONE;
+			DeflectionControl.handleReceipt(actor, target, move, sharpnessEnabled, receipt.orElse(null), attack.getDamage());
 			if (!isCurrentState(runtime, state) || !runtime.isActive(handle)) {
 				return hitStop;
 			}

@@ -8,6 +8,8 @@ import java.util.Locale;
 public enum CombatStage {
 	ACTION_START,
 	ACTION_END,
+	ROLL_START,
+	ROLL_END,
 	BRANCH,
 	MODE_SWITCH,
 	HIT_PRE,
@@ -15,6 +17,8 @@ public enum CombatStage {
 	SPECIAL_FAILURE,
 	DAMAGE_PRE,
 	DAMAGE_POST,
+	CRITICAL,
+	WEAKNESS,
 	HIT_POST;
 
 	private final ResourceLocation id;

@@ -15,7 +15,9 @@ public class ActionNetworkTest {
 
 	public static void main(String[] args) {
 		testActiveSnapshot();
+		testExtendedSnapshot();
 		testIdleSnapshot();
+		testAimingIdleSnapshot();
 		testClientMirror();
 		System.out.println("Action network checks passed: " + checks);
 	}
@@ -36,17 +38,70 @@ public class ActionNetworkTest {
 				"active timing roundtrip");
 		check(decoded.getPhase() == ActionPhase.HIT_STOP && buffer.readableBytes() == 0,
 				"active phase and complete read");
+		check(decoded.getMode() == null && decoded.getChargeLevel() == 0 && decoded.getChargeTicks() == 0
+				&& decoded.getChargeMax() == 0 && !decoded.isCharging() && !decoded.isChanneling()
+				&& decoded.getBufferedInput() == null && decoded.getPendingMove() == null && !decoded.isAiming(),
+				"legacy snapshot defaults");
 	}
 
-	// 验证空闲快照只写实体编号
+	// 验证扩展动作与瞄准字段往返
+	private static void testExtendedSnapshot() {
+		UUID actorId = new UUID(33L, 44L);
+		ResourceLocation moveId = ResourceLocation.fromNamespaceAndPath("test_action", "aim");
+		ResourceLocation mode = ResourceLocation.fromNamespaceAndPath("test_action", "sword");
+		ResourceLocation buffered = ResourceLocation.fromNamespaceAndPath("motion_value", "attack");
+		ResourceLocation pending = ResourceLocation.fromNamespaceAndPath("test_action", "heavy");
+		ActionSnapshot source = new ActionSnapshot(true, 9, actorId, moveId, 77L, 2, 6, 1, ActionPhase.HIT_STOP,
+				mode, 2, 5, 3, true, true, buffered, pending, true);
+		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+		ActionNetwork.writeSnapshot(buffer, source);
+		ActionSnapshot decoded = ActionNetwork.readSnapshot(buffer);
+		check(decoded.isActive() && decoded.getEntityId() == 9 && actorId.equals(decoded.getActorId()),
+				"extended identity roundtrip");
+		check(moveId.equals(decoded.getMoveId()) && decoded.getInstanceId() == 77L
+				&& decoded.getTick() == 2 && decoded.getDuration() == 6, "extended move roundtrip");
+		check(mode.equals(decoded.getMode()) && decoded.getChargeLevel() == 2 && decoded.getChargeTicks() == 5
+				&& decoded.getChargeMax() == 3, "extended mode and charge roundtrip");
+		check(decoded.isCharging() && decoded.isChanneling() && decoded.isAiming(),
+				"extended state flags roundtrip");
+		check(buffered.equals(decoded.getBufferedInput()) && pending.equals(decoded.getPendingMove()),
+				"extended input ids roundtrip");
+		check(buffer.readableBytes() == 0, "extended complete read");
+	}
+
+	// 验证空闲快照只写实体编号与瞄准状态
 	private static void testIdleSnapshot() {
 		ActionSnapshot source = ActionSnapshot.idle(12, null);
 		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
 		ActionNetwork.writeSnapshot(buffer, source);
 		ActionSnapshot decoded = ActionNetwork.readSnapshot(buffer);
-		check(!decoded.isActive() && decoded.getEntityId() == 12 && decoded.getPhase() == ActionPhase.IDLE,
-				"idle roundtrip");
+		check(!decoded.isActive() && decoded.getEntityId() == 12 && decoded.getPhase() == ActionPhase.IDLE
+				&& !decoded.isAiming(), "idle roundtrip");
 		check(buffer.readableBytes() == 0, "idle complete read");
+	}
+
+	// 验证空闲瞄准状态独立同步
+	private static void testAimingIdleSnapshot() {
+		ActionSnapshot source = new ActionSnapshot(false, 15, null, null, 0L, 0, 0, 0, ActionPhase.IDLE,
+				null, 0, 0, 0, false, false, null, null, true);
+		FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+		ActionNetwork.writeSnapshot(buffer, source);
+		ActionSnapshot decoded = ActionNetwork.readSnapshot(buffer);
+		check(!decoded.isActive() && decoded.getEntityId() == 15 && decoded.isAiming(),
+				"idle aiming roundtrip");
+		check(buffer.readableBytes() == 0, "idle aiming complete read");
+		ActionClient.accept(decoded);
+		check(ActionClient.getSnapshot(15) == decoded, "client mirror stores aiming idle");
+		ActionClient.accept(new ActionSnapshot(false, 15, null, null, 0L, 0, 0, 0, ActionPhase.IDLE,
+				null, 0, 0, 0, false, false, null, null, false));
+		check(ActionClient.getSnapshot(15) == ActionSnapshot.NONE, "client mirror clears released aiming");
+		ResourceLocation mode = ResourceLocation.fromNamespaceAndPath("test_action", "mode");
+		ActionNetwork.writeSnapshot(buffer, new ActionSnapshot(false, 15, null, null, 0L, 0, 0, 0, ActionPhase.IDLE,
+				mode, 0, 0, 0, false, false, null, null, false));
+		ActionClient.accept(ActionNetwork.readSnapshot(buffer));
+		check(mode.equals(ActionClient.getSnapshot(15).getMode()), "mode retained between actions");
+		ActionClient.accept(ActionSnapshot.idle(15, null));
+		check(ActionClient.getSnapshot(15) == ActionSnapshot.NONE, "mode cleared on weapon change");
 	}
 
 	// 验证客户端只读镜像增删与清空

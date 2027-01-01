@@ -122,6 +122,10 @@ public class AttackDamageTest {
 		check(order.equals(List.of("cut", "heat")) && second.isWeaknessApplied(), "later qualifying tag");
 		check(second.getCriticalType().equals(AttackDamage.NORMAL), "exclusive roll bound");
 		AttackDamage positive = calculate(move, BASIC, flat(DamageStats.AFFINITY, 125.0D));
+		check(calculate(move, BASIC, flat(DamageStats.SHARPNESS_COST, -0.5D)).sharpnessCost(2) == 2,
+				"sharpness cost rounds once");
+		check(calculate(move, BASIC, flat(DamageStats.SHARPNESS_COST, -3.0D)).sharpnessCost(2) == 0,
+				"sharpness cost never replenishes");
 		check(positive.getCriticalType().equals(AttackDamage.CRITICAL), "positive");
 		near(positive.getAffinity(), 100.0D);
 		near(raw(positive.getPacket(), 0), 31.25D);

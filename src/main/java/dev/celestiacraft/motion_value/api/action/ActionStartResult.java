@@ -15,6 +15,7 @@ public enum ActionStartResult {
 	COST_UNAVAILABLE,
 	COST_COMMIT_FAILED,
 	CANCELLED,
+	RELEASED,
 	INVALID_VALUES;
 
 	public boolean isSuccess() {

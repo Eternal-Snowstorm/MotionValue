@@ -74,6 +74,7 @@ public class SkillRegistry {
 
 	// 解析数据包技能 JSON 并构造不可变定义
 	static SkillDefinition parse(ResourceLocation id, JsonObject data) {
+		SkillTriggers.ensureRegistered();
 		MoveJson.fields(data, "thresholds", "modifiers", "attributes", "state_limits", "rules", "cooldown",
 				"internal_cooldown", "duration", "max_stacks");
 		JsonArray thresholdArray = MoveJson.array(data, "thresholds");

@@ -2,22 +2,30 @@ package dev.celestiacraft.motion_value.api.move;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import dev.celestiacraft.motion_value.MotionValue;
+import dev.celestiacraft.motion_value.api.action.MotionControl;
 import dev.celestiacraft.motion_value.api.reaction.ReactionWindow;
 import dev.celestiacraft.motion_value.api.rule.Condition;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class MoveAction {
 	private final int duration;
 	private final List<Window> windows;
 	private final List<ReactionWindow> reactions;
 	private final List<Branch> branches;
+	private final Input input;
+	private final @Nullable Charge charge;
+	private final @Nullable Channel channel;
+	private final JsonObject motion;
 	private final JsonObject data;
 
 	MoveAction(JsonObject data, MoveRules rules) {
-		MoveJson.fields(data, "duration", "windows", "branches", "input", "charge", "channel", "events");
+		MoveJson.fields(data, "duration", "windows", "branches", "input", "charge", "channel", "motion", "events");
 		duration = MoveJson.integer(data, "duration");
 		if (duration <= 0) {
 			throw new IllegalArgumentException("Action duration must be positive");
@@ -36,8 +44,15 @@ public class MoveAction {
 			parsed.add(new Branch(MoveJson.object(entry, "branch"), duration, rules));
 		}
 		branches = List.copyOf(parsed);
-		for (String field : List.of("input", "charge", "channel")) {
-			MoveJson.optionalObject(data, field);
+		input = new Input(MoveJson.optionalObject(data, "input"));
+		charge = data.has("charge") ? new Charge(MoveJson.object(data.get("charge"), "charge")) : null;
+		channel = data.has("channel") ? new Channel(MoveJson.object(data.get("channel"), "channel")) : null;
+		if (charge != null && channel != null) {
+			throw new IllegalArgumentException("Action cannot declare both charge and channel");
+		}
+		motion = MoveJson.optionalObject(data, "motion").deepCopy();
+		if (data.has("motion")) {
+			MotionControl.validate(MoveJson.object(data.get("motion"), "motion").deepCopy(), duration);
 		}
 		for (JsonElement value : MoveJson.array(data, "events")) {
 			JsonObject event = MoveJson.object(value, "action event");
@@ -74,9 +89,111 @@ public class MoveAction {
 		return branches;
 	}
 
+	public Input getInput() {
+		return input;
+	}
+
+	@Nullable
+	public Charge getCharge() {
+		return charge;
+	}
+
+	@Nullable
+	public Channel getChannel() {
+		return channel;
+	}
+
+	// 返回动作声明的移动数据副本
+	public JsonObject getMotion() {
+		return motion.deepCopy();
+	}
+
 	// 输入、蓄力、引导及动作事件由动作运行时读取
 	public JsonObject getData() {
 		return data.deepCopy();
+	}
+
+	public static class Input {
+		private final int buffer;
+
+		private Input(JsonObject data) {
+			MoveJson.fields(data, "buffer");
+			buffer = MoveJson.ticks(data, "buffer", 0);
+		}
+
+		public int getBuffer() {
+			return buffer;
+		}
+	}
+
+	public static class Charge {
+		private final List<Integer> levels;
+		private final boolean hold;
+		private final @Nullable ResourceLocation input;
+
+		private Charge(JsonObject data) {
+			MoveJson.fields(data, "levels", "hold", "input");
+			List<Integer> parsed = new ArrayList<>();
+			for (JsonElement entry : MoveJson.array(data, "levels")) {
+				int level = MoveJson.integer(entry, "levels");
+				if (level <= 0 || (!parsed.isEmpty() && level <= parsed.get(parsed.size() - 1))) {
+					throw new IllegalArgumentException("Charge levels must be increasing positive ticks");
+				}
+				parsed.add(level);
+			}
+			if (parsed.isEmpty()) {
+				throw new IllegalArgumentException("Charge requires at least one level");
+			}
+			levels = List.copyOf(parsed);
+			hold = MoveJson.flag(data, "hold", true);
+			input = MoveJson.optionalId(data, "input");
+		}
+
+		public List<Integer> getLevels() {
+			return levels;
+		}
+
+		public boolean isHold() {
+			return hold;
+		}
+
+		@Nullable
+		public ResourceLocation getInput() {
+			return input;
+		}
+
+		public int getMaxLevel() {
+			return levels.size();
+		}
+	}
+
+	public static class Channel {
+		private final Map<ResourceLocation, Double> cost;
+		private final int interval;
+		private final @Nullable ResourceLocation input;
+
+		private Channel(JsonObject data) {
+			MoveJson.fields(data, "cost", "interval", "input");
+			cost = MoveJson.amounts(data, "cost");
+			interval = MoveJson.ticks(data, "interval", 1);
+			if (interval <= 0) {
+				throw new IllegalArgumentException("Channel interval must be positive");
+			}
+			input = MoveJson.optionalId(data, "input");
+		}
+
+		public Map<ResourceLocation, Double> getCost() {
+			return cost;
+		}
+
+		public int getInterval() {
+			return interval;
+		}
+
+		@Nullable
+		public ResourceLocation getInput() {
+			return input;
+		}
 	}
 
 	public static class Window {
@@ -104,12 +221,17 @@ public class MoveAction {
 		private final ResourceLocation move;
 		private final Window window;
 		private final Condition condition;
+		private final ResourceLocation input;
+		private final boolean cancel;
 
 		private Branch(JsonObject data, int duration, MoveRules rules) {
-			MoveJson.fields(data, "move", "start", "end", "when");
+			MoveJson.fields(data, "move", "start", "end", "when", "input", "cancel");
 			move = MoveJson.id(data, "move");
 			window = new Window(data, duration);
 			condition = data.has("when") ? rules.condition(data.get("when")) : Condition.ALWAYS;
+			ResourceLocation declaredInput = MoveJson.optionalId(data, "input");
+			input = declaredInput == null ? MotionValue.loadResource("attack") : declaredInput;
+			cancel = MoveJson.flag(data, "cancel", false);
 		}
 
 		public ResourceLocation getMove() {
@@ -122,6 +244,14 @@ public class MoveAction {
 
 		public Condition getCondition() {
 			return condition;
+		}
+
+		public ResourceLocation getInput() {
+			return input;
+		}
+
+		public boolean isCancel() {
+			return cancel;
 		}
 	}
 }

@@ -1,6 +1,9 @@
 {
 	"key.categories.motion_value": "动作值",
 	"key.motion_value.hunting_mode": "切换狩猎模式",
+	"key.motion_value.special": "武器特殊动作",
+	"key.motion_value.reload": "组合攻击（近战）／装弹或装瓶（远程）",
+	"key.motion_value.focus": "瞄准（近战）／组合动作（远程）",
 	"curios.identifier.hunting_weapon": "狩猎武器",
 	"curios.identifier.decoration_1": "1 级装饰品",
 	"curios.identifier.decoration_2": "2 级装饰品",

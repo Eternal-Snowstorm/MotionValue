@@ -10,6 +10,7 @@ import dev.celestiacraft.motion_value.api.move.MoveDamage;
 import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.api.rule.TriggerRegistry;
+import dev.celestiacraft.motion_value.common.attack.DeflectionPhaseHandler;
 import dev.celestiacraft.motion_value.common.somatics.SomaticsAdapter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -42,11 +43,14 @@ public class AttackDamage {
 	private static final ModifierBounds NON_NEGATIVE = ModifierBounds.of(0.0D, Double.POSITIVE_INFINITY);
 	private static final ModifierBounds AFFINITY = ModifierBounds.of(-100.0D, 100.0D);
 	private final DamagePacket packet;
+	private final ModifierSnapshot modifiers;
 	private final ResourceLocation criticalType;
 	private final double affinity;
 	private final boolean weaknessApplied;
 
-	private AttackDamage(DamagePacket packet, ResourceLocation criticalType, double affinity, boolean weaknessApplied) {
+	private AttackDamage(DamagePacket packet, ResourceLocation criticalType, double affinity, boolean weaknessApplied,
+			ModifierSnapshot modifiers) {
+		this.modifiers = modifiers;
 		this.packet = packet;
 		this.criticalType = criticalType;
 		this.affinity = affinity;
@@ -69,15 +73,17 @@ public class AttackDamage {
 			throw new IllegalArgumentException("Hit does not match the selected move and segment");
 		}
 		HitSegment segment = move.getSegments().get(handle.getSegmentIndex());
-		return segment.getTriggers().resolveHit(context, modifiers, reaction, (snapshot) -> {
-			AttackDamage damage = calculate(context, move, handle, attack.getHit(), input, snapshot, (tag) -> {
-				return SomaticsAdapter.getEffectiveHitzone(attack, tag);
-			}, () -> {
-				return attack.getTarget().getRandom().nextDouble();
-			});
-			attack.setDamage(damage);
-			return damage.packet;
-		}, onBlocked);
+		try (DeflectionPhaseHandler.Scope ignored = DeflectionPhaseHandler.enter(move, attack)) {
+			return segment.getTriggers().resolveHit(context, modifiers, reaction, (snapshot) -> {
+				AttackDamage damage = calculate(context, move, handle, attack.getHit(), input, snapshot, (tag) -> {
+					return SomaticsAdapter.getEffectiveHitzone(attack, tag);
+				}, () -> {
+					return attack.getTarget().getRandom().nextDouble();
+				});
+				attack.setDamage(damage);
+				return damage.packet;
+			}, onBlocked);
+		}
 	}
 
 	// 同一次命中共用修正快照、弱点加成与一次会心判定
@@ -121,7 +127,12 @@ public class AttackDamage {
 		DeflectionSpec deflection = tier == SharpnessTier.NONE ? null : new DeflectionSpec(tier.getTier(), damage.hasMindsEye());
 		DamagePacket packet = new DamagePacket(context.getSource(), context.getCaster(), channels, impact(segment, stats),
 				accumulation(owner, damage, stats), hit, deflection, handle.getSegmentToken(), input.getForm(), input.getTraits());
-		return new AttackDamage(packet, type, affinity, weakness);
+		return new AttackDamage(packet, type, affinity, weakness, stats);
+	}
+
+	// 消耗复用本次命中的修正快照
+	int sharpnessCost(int base) {
+		return modifiers.evaluateInt(DamageStats.SHARPNESS_COST, base, 0, Integer.MAX_VALUE);
 	}
 
 	private static boolean direct(DamageChannelEntry channel) {

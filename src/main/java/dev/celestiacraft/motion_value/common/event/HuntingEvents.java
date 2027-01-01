@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.common.event;
 
 import dev.celestiacraft.motion_value.MotionValue;
+import dev.celestiacraft.motion_value.api.action.QuickUse;
 import dev.celestiacraft.motion_value.api.hunting.HuntingModeApi;
 import dev.celestiacraft.motion_value.api.hunting.HuntingModeEvent;
 import dev.celestiacraft.motion_value.common.curios.HuntingWeaponSlot;
@@ -107,7 +108,8 @@ public class HuntingEvents {
 
 	@SubscribeEvent
 	public static void use(LivingEntityUseItemEvent.Start event) {
-		if (event.getEntity() instanceof Player player && HuntingModeApi.isActive(player)) {
+		if (event.getEntity() instanceof Player player && HuntingModeApi.isActive(player)
+				&& !QuickUse.isQuickUseStart(player, event.getItem())) {
 			event.setCanceled(true);
 		}
 	}
