@@ -134,7 +134,13 @@ public class ReactionTest {
 		check(ActionWindows.active(actor).size() == 1 && ActionWindows.active(actor).get(0).getActivationId() == first, "same tick no duplicate");
 		DummyLiving source = actor(0.0D, 0.0D, 5.0D);
 		RuleContext context = context(actor, source, MODE_VALUES);
-		check(ReactionApi.react(context, move) == TriggerRegistry.Reaction.BLOCKED, "normal maps blocked");
+		TriggerRegistry.ReactionSource pending = ReactionApi.pending(context, move, () -> {
+			return true;
+		});
+		check(pending.get() == TriggerRegistry.Reaction.BLOCKED, "normal maps blocked");
+		check(ReactionHandlers.NORMAL.equals(pending.getType()), "selected guard type");
+		check(ActionWindows.hasActive(actor), "success window survives until event acceptance");
+		pending.accepted();
 		check(ActionWindows.active(actor).isEmpty() && !ActionWindows.hasActive(actor), "success consumes window");
 		check(!ReactionEvents.isListening(), "listener removed after consume");
 		ActionWindows.update(actor, move, 3);

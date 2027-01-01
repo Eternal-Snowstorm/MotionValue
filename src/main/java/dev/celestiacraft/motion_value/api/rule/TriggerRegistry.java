@@ -163,12 +163,12 @@ public class TriggerRegistry {
 		return Optional.of(receipt);
 	}
 
-	// 同一同步调用链内禁止重复进入同名触发点
 	// SC 提交内的原版受击事件不能重复执行反应
 	public static boolean isResolvingHit() {
 		return RESOLVING.get() != null;
 	}
 
+	// 同一同步调用链内禁止重复进入同名触发点
 	boolean dispatch(RuleEvent event) {
 		ResourceLocation id = event.getTrigger();
 		Set<ResourceLocation> active = ACTIVE.get();

@@ -390,6 +390,8 @@ class ActionCore {
 		if (selected.getCooldown() > 0 && cooldownTiming == ActionCooldownTiming.START) {
 			target.cooldowns.put(moveId, selected.getCooldown());
 		}
+		// 在实体受击前开放首帧窗口，命中采样仍留在世界 tick 末尾
+		hooks.updateWindows(actor, selected, 0);
 		hooks.actionStart(context);
 		if (isCurrent(target, active)) {
 			hooks.started(context, planned);
@@ -490,11 +492,6 @@ class ActionCore {
 			}
 			if (active.hitStopRemaining > 0) {
 				active.hitStopRemaining--;
-				int frozen = Math.max(active.currentTick, 0);
-				hooks.updateWindows(state.handle, active.definition, frozen);
-				if (!isCurrent(state, active)) {
-					continue;
-				}
 				if (active.hitStopRemaining > 0) {
 					state.handle.sync(snapshot(state, active));
 					continue;
@@ -509,10 +506,6 @@ class ActionCore {
 			int tick = active.nextTick;
 			if (tick >= active.duration) {
 				entries.add(new TickEntry(state, active, -1, EntryKind.FINISH, null));
-				continue;
-			}
-			hooks.updateWindows(state.handle, active.definition, tick);
-			if (!isCurrent(state, active)) {
 				continue;
 			}
 			entries.add(new TickEntry(state, active, tick, EntryKind.DISPATCH, null));
@@ -546,6 +539,7 @@ class ActionCore {
 				continue;
 			}
 			if (entry.kind == EntryKind.RESUME) {
+				hooks.updateWindows(entry.state.handle, entry.active.definition, entry.active.nextTick);
 				setPhase(entry.state, entry.active, ActionPhase.ACTIVE);
 				continue;
 			}
@@ -561,6 +555,8 @@ class ActionCore {
 				finish(entry.state, active, null);
 				continue;
 			}
+			// 全部命中判定结束后再为下一帧切换窗口
+			hooks.updateWindows(entry.state.handle, active.definition, active.nextTick);
 			entry.state.handle.sync(snapshot(entry.state, active));
 		}
 	}

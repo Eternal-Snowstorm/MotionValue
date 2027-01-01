@@ -113,10 +113,12 @@ public class ActionTest {
 				&& started.getPhase() == ActionPhase.ACTIVE, "start snapshot");
 		check(core.cooldownRemaining(actor, BASIC) == 10, "cooldown on start");
 		check(hooks.events.equals(List.of("pre", "started")), "start events: " + hooks.events);
+		check(hooks.lastWindowTick == 0 && hooks.tickAttackCount == 0, "frame zero visible before entity attacks");
 		check(hooks.triggers.equals(List.of("start:test_action:basic")), "start trigger once");
 		core.tick("level");
 		core.tick("level");
 		check(hooks.dispatchedTicks.equals(List.of(0, 1)), "first ticks");
+		check(hooks.lastWindowTick == 2, "next frame visible before next world tick");
 		check(core.currentTick(actor) == 1 && core.phase(actor) == ActionPhase.ACTIVE, "active after tick 1");
 		hooks.hitStopReturn = 2;
 		core.tick("level");
@@ -126,11 +128,12 @@ public class ActionTest {
 		int attackCalls = hooks.tickAttackCount;
 		int windowCalls = hooks.updateWindowsCount;
 		core.tick("level");
+		check(hooks.lastWindowTick == 2 && hooks.updateWindowsCount == windowCalls, "stop does not reopen a window");
 		core.tick("level");
 		check(hooks.tickAttackCount == attackCalls, "hit stop skipped attack sampling");
-		check(hooks.updateWindowsCount == windowCalls + 2, "hit stop keeps windows");
+		check(hooks.updateWindowsCount == windowCalls + 1, "resume advances windows once");
 		check(hooks.clearWindowsCount == 0, "hit stop did not clear windows");
-		check(hooks.lastWindowTick == 2, "hit stop freezes window tick");
+		check(hooks.lastWindowTick == 3, "next window available immediately after hit stop");
 		check(core.phase(actor) == ActionPhase.ACTIVE && core.currentTick(actor) == 2, "resumed after stop");
 		core.tick("level");
 		check(hooks.dispatchedTicks.equals(List.of(0, 1, 2, 3)), "remaining ticks: " + hooks.dispatchedTicks);
@@ -390,7 +393,8 @@ public class ActionTest {
 		FakeActor second = new FakeActor(new UUID(2L, 0L), 51, true, weapon, WEAPON, "order");
 		check(core.start(first, ONE, null) == ActionStartResult.SUCCESS, "order first start");
 		check(core.start(second, ONE, null) == ActionStartResult.SUCCESS, "order second start");
-		hooks.phaseLog.clear();
+		check(hooks.activeWindows.containsAll(List.of(first.uuid(), second.uuid())),
+				"one tick actions defend before either entity ticks");
 		core.tick("order");
 		check(hooks.orderWindowsBeforeAttacks(), "all windows before all attacks: " + hooks.phaseLog);
 		check(hooks.attackBeforeClear(first.uuid()) && hooks.attackBeforeClear(second.uuid()),

@@ -44,6 +44,7 @@ public class RuleTest {
 		testSpecialSuccess();
 		testBlockRecording();
 		testGuardSettlement();
+		testPendingGuard();
 		testRuleCancellation();
 		testForgeCancellation();
 		System.out.println("Rule checks passed: " + checks);
@@ -253,6 +254,54 @@ public class RuleTest {
 				check(!cancel, "canceled reaction cannot block");
 			});
 			check(result.isEmpty(), "cancelled or consumed special reaction");
+		}
+	}
+
+	// 取消或打断不会消费成功窗口，也不能写入已结束的攻击段
+	private static void testPendingGuard() {
+		ResourceLocation type = id("perfect");
+		for (String mode : List.of("cancel", "interrupt", "accept")) {
+			List<String> calls = new ArrayList<>();
+			TriggerRegistry.ReactionSource guard = new TriggerRegistry.ReactionSource() {
+				@Override
+				public boolean isActive() {
+					return !calls.contains("interrupt");
+				}
+
+				@Override
+				public ResourceLocation getType() {
+					return type;
+				}
+
+				@Override
+				public TriggerRegistry.Reaction get() {
+					return TriggerRegistry.Reaction.CONSUMED;
+				}
+
+				@Override
+				public void accepted() {
+					calls.add("consume");
+				}
+			};
+			TriggerRegistry registry = new TriggerRegistry(List.of(), (event) -> {
+				if (event instanceof RuleEvent.SpecialSuccess success) {
+					check(type.equals(success.getReactionType()), "forward reaction type");
+					calls.add(mode);
+					if (mode.equals("cancel")) {
+						success.setCanceled(true);
+					}
+				}
+			});
+			Optional<HitReceipt> receipt = registry.runHit(CONTEXT, List.of(), guard, (snapshot) -> {
+				throw new AssertionError("unexpected damage calculation");
+			}, (damage) -> {
+				throw new AssertionError("unexpected settlement");
+			}, () -> {
+				calls.add("block");
+			});
+			check(receipt.isEmpty(), "guard has no receipt");
+			check(calls.equals(mode.equals("accept") ? List.of(mode, "consume", "block") : List.of(mode)),
+					"guard commit order " + mode);
 		}
 	}
 

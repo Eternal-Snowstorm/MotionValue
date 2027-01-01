@@ -81,7 +81,7 @@ public class ReactionApi {
 
 			@Override
 			public ResourceLocation getType() {
-				return selected.window.getType();
+				return selected == null ? null : selected.window.getType();
 			}
 
 			@Override
@@ -92,6 +92,7 @@ public class ReactionApi {
 			}
 		};
 	}
+
 	// 原版受击入口触发窗口并允许监听方改写或取消
 	@Nullable
 	public static ReactionOutcome reactVanilla(LivingEntity actor, @Nullable Entity source,
