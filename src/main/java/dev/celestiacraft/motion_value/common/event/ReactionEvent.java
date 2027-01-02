@@ -2,6 +2,7 @@ package dev.celestiacraft.motion_value.common.event;
 
 import dev.celestiacraft.motion_value.api.reaction.ReactionOutcome;
 import dev.celestiacraft.motion_value.api.reaction.ReactionWindow;
+import lombok.Getter;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,11 +14,17 @@ import java.util.Objects;
 
 @Cancelable
 public class ReactionEvent extends Event {
+	@Getter
 	private final LivingEntity actor;
+	@Getter
 	private final @Nullable Entity source;
+	@Getter
 	private final DamageSource damageSource;
+	@Getter
 	private final float amount;
+	@Getter
 	private final ReactionWindow window;
+	@Getter
 	private ReactionOutcome outcome;
 
 	// 供事件总线计算监听列表使用
@@ -39,31 +46,6 @@ public class ReactionEvent extends Event {
 		this.amount = amount;
 		this.window = Objects.requireNonNull(window, "window");
 		this.outcome = Objects.requireNonNull(outcome, "outcome");
-	}
-
-	public LivingEntity getActor() {
-		return actor;
-	}
-
-	@Nullable
-	public Entity getSource() {
-		return source;
-	}
-
-	public DamageSource getDamageSource() {
-		return damageSource;
-	}
-
-	public float getAmount() {
-		return amount;
-	}
-
-	public ReactionWindow getWindow() {
-		return window;
-	}
-
-	public ReactionOutcome getOutcome() {
-		return outcome;
 	}
 
 	// 允许监听方改写本次反应分类

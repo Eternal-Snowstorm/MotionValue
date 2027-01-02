@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.api.attack;
 
 import dev.celestiacraft.motion_value.MotionValue;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,14 +12,23 @@ import java.util.Set;
 public class DeflectionRule {
 	private static final int TIER_COUNT = 7;
 	private final int[] thresholds;
+	@Getter
 	private final Set<ResourceLocation> damageTags;
+	@Getter
 	private final @Nullable ResourceLocation recoilMove;
+	@Getter
 	private final int staggerTicks;
+	@Getter
 	private final double recoilDistance;
+	@Getter
 	private final boolean lockDerivation;
+	@Getter
 	private final int cancelStart;
+	@Getter
 	private final int cancelEnd;
+	@Getter
 	private final int normalSharpnessCost;
+	@Getter
 	private final int deflectSharpnessCost;
 
 	// 从构建器冻结阈值、反震参数与斩味消耗
@@ -54,43 +64,6 @@ public class DeflectionRule {
 			return 0;
 		}
 		return getThreshold(tier.getTier());
-	}
-
-	public Set<ResourceLocation> getDamageTags() {
-		return damageTags;
-	}
-
-	@Nullable
-	public ResourceLocation getRecoilMove() {
-		return recoilMove;
-	}
-
-	public int getStaggerTicks() {
-		return staggerTicks;
-	}
-
-	public double getRecoilDistance() {
-		return recoilDistance;
-	}
-
-	public boolean isLockDerivation() {
-		return lockDerivation;
-	}
-
-	public int getCancelStart() {
-		return cancelStart;
-	}
-
-	public int getCancelEnd() {
-		return cancelEnd;
-	}
-
-	public int getNormalSharpnessCost() {
-		return normalSharpnessCost;
-	}
-
-	public int getDeflectSharpnessCost() {
-		return deflectSharpnessCost;
 	}
 
 	// 判断经过 tick 是否落在反震取消窗口内

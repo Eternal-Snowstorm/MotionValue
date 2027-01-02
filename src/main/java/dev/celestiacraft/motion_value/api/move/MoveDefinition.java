@@ -6,6 +6,7 @@ import dev.celestiacraft.motion_value.api.rule.Condition;
 import dev.celestiacraft.motion_value.api.rule.Rule;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.api.rule.TriggerRegistry;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,17 +19,29 @@ import java.util.TreeSet;
 import java.util.function.Predicate;
 
 public class MoveDefinition {
+	@Getter
 	private final ResourceLocation id;
+	@Getter
 	private final AttackerDefinition attacker;
+	@Getter
 	private final ResourceLocation type;
+	@Getter
 	private final @Nullable ResourceLocation mode;
+	@Getter
 	private final @Nullable ResourceLocation targetMode;
+	@Getter
 	private final Set<ResourceLocation> enhancements;
+	@Getter
 	private final Map<ResourceLocation, Double> costs;
+	@Getter
 	private final int cooldown;
+	@Getter
 	private final MoveAction action;
+	@Getter
 	private final List<HitSegment> segments;
+	@Getter
 	private final TriggerRegistry triggers;
+	@Getter
 	private final Map<String, ResourceLocation> presentation;
 	private final JsonObject extension;
 	private final List<Variant> variants;
@@ -131,56 +144,6 @@ public class MoveDefinition {
 
 	List<ResourceLocation> branchTargets() {
 		return branchTargets;
-	}
-
-	public ResourceLocation getId() {
-		return id;
-	}
-
-	public AttackerDefinition getAttacker() {
-		return attacker;
-	}
-
-	public ResourceLocation getType() {
-		return type;
-	}
-
-	@Nullable
-	public ResourceLocation getMode() {
-		return mode;
-	}
-
-	@Nullable
-	public ResourceLocation getTargetMode() {
-		return targetMode;
-	}
-
-	public Set<ResourceLocation> getEnhancements() {
-		return enhancements;
-	}
-
-	public Map<ResourceLocation, Double> getCosts() {
-		return costs;
-	}
-
-	public int getCooldown() {
-		return cooldown;
-	}
-
-	public MoveAction getAction() {
-		return action;
-	}
-
-	public List<HitSegment> getSegments() {
-		return segments;
-	}
-
-	public TriggerRegistry getTriggers() {
-		return triggers;
-	}
-
-	public Map<String, ResourceLocation> getPresentation() {
-		return presentation;
 	}
 
 	public JsonObject getExtension() {

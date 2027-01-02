@@ -12,6 +12,7 @@ import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.api.rule.TriggerRegistry;
 import dev.celestiacraft.motion_value.common.attack.DeflectionPhaseHandler;
 import dev.celestiacraft.motion_value.common.somatics.SomaticsAdapter;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import top.matcha.somatics.api.damage.DamageChannelEntry;
@@ -42,10 +43,14 @@ public class AttackDamage {
 
 	private static final ModifierBounds NON_NEGATIVE = ModifierBounds.of(0.0D, Double.POSITIVE_INFINITY);
 	private static final ModifierBounds AFFINITY = ModifierBounds.of(-100.0D, 100.0D);
+	@Getter
 	private final DamagePacket packet;
 	private final ModifierSnapshot modifiers;
+	@Getter
 	private final ResourceLocation criticalType;
+	@Getter
 	private final double affinity;
+	@Getter
 	private final boolean weaknessApplied;
 
 	private AttackDamage(DamagePacket packet, ResourceLocation criticalType, double affinity, boolean weaknessApplied,
@@ -203,21 +208,5 @@ public class AttackDamage {
 			throw new ArithmeticException("Invalid outgoing damage or accumulation: " + value);
 		}
 		return result;
-	}
-
-	public DamagePacket getPacket() {
-		return packet;
-	}
-
-	public ResourceLocation getCriticalType() {
-		return criticalType;
-	}
-
-	public double getAffinity() {
-		return affinity;
-	}
-
-	public boolean isWeaknessApplied() {
-		return weaknessApplied;
 	}
 }

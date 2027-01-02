@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.attack;
 
+import lombok.Getter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -15,8 +16,11 @@ public class AttackSegmentRuntime {
 	private static final AtomicLong NEXT_RUNTIME_ID = new AtomicLong(1L);
 	private static final AtomicLong NEXT_SEGMENT_TOKEN = new AtomicLong(1L);
 	private static final Set<AttackSegmentRuntime> ACTIVE_RUNTIMES = Collections.newSetFromMap(new WeakHashMap<>());
+	@Getter
 	private final long runtimeId;
+	@Getter
 	private final UUID attackerId;
+	@Getter
 	private final Object moveInstance;
 	private Segment activeSegment;
 
@@ -134,21 +138,6 @@ public class AttackSegmentRuntime {
 			return Optional.empty();
 		}
 		return Optional.of(new AttackSegmentHandle(runtimeId, attackerId, activeSegment.token, activeSegment.index));
-	}
-
-	// 返回本运行时所属攻击者 UUID
-	public UUID getAttackerId() {
-		return attackerId;
-	}
-
-	// 返回本运行时绑定的招式实例
-	public Object getMoveInstance() {
-		return moveInstance;
-	}
-
-	// 返回本运行时的唯一标识
-	public long getRuntimeId() {
-		return runtimeId;
 	}
 
 	// 从本运行时当前活动段清除目标记录, 保留段令牌与其他目标

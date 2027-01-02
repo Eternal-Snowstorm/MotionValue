@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public class LoadoutDefinition {
+	@Getter
 	private final ResourceLocation category;
 	private final Map<ResourceLocation, Option> options;
 
@@ -26,10 +28,6 @@ public class LoadoutDefinition {
 		return new Builder(category);
 	}
 
-	public ResourceLocation getCategory() {
-		return category;
-	}
-
 	public @Nullable Option getOption(ResourceLocation optionId) {
 		return options.get(optionId);
 	}
@@ -39,9 +37,13 @@ public class LoadoutDefinition {
 	}
 
 	public static class Option {
+		@Getter
 		private final ResourceLocation id;
+		@Getter
 		private final ResourceLocation category;
+		@Getter
 		private final int defaultCapacity;
+		@Getter
 		private final @Nullable ResourceLocation itemId;
 		private final @Nullable CompoundTag nbt;
 
@@ -52,22 +54,6 @@ public class LoadoutDefinition {
 			this.defaultCapacity = defaultCapacity;
 			this.itemId = itemId;
 			this.nbt = nbt == null ? null : nbt.copy();
-		}
-
-		public ResourceLocation getId() {
-			return id;
-		}
-
-		public ResourceLocation getCategory() {
-			return category;
-		}
-
-		public int getDefaultCapacity() {
-			return defaultCapacity;
-		}
-
-		public @Nullable ResourceLocation getItemId() {
-			return itemId;
 		}
 
 		public @Nullable CompoundTag getNbt() {

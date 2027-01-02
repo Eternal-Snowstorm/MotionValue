@@ -204,6 +204,9 @@ public class ReactionApi {
 	// 取来源实体位置或命中来源位置
 	@Nullable
 	private static Vec3 resolveSourcePosition(RuleContext context, @Nullable Entity source) {
+		if (context.getAttack() != null && context.getAttack().isOwnerLocked()) {
+			return context.getAttack().getHit().sourcePosition();
+		}
 		if (source != null) {
 			return source.position();
 		}

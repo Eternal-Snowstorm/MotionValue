@@ -6,6 +6,7 @@ import dev.celestiacraft.motion_value.MotionValue;
 import dev.celestiacraft.motion_value.api.action.MotionControl;
 import dev.celestiacraft.motion_value.api.reaction.ReactionWindow;
 import dev.celestiacraft.motion_value.api.rule.Condition;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,12 +15,19 @@ import java.util.List;
 import java.util.Map;
 
 public class MoveAction {
+	@Getter
 	private final int duration;
+	@Getter
 	private final List<Window> windows;
-	private final List<ReactionWindow> reactions;
+	@Getter
+	private final List<ReactionWindow> reactionWindows;
+	@Getter
 	private final List<Branch> branches;
+	@Getter
 	private final Input input;
+	@Getter
 	private final @Nullable Charge charge;
+	@Getter
 	private final @Nullable Channel channel;
 	private final JsonObject motion;
 	private final JsonObject data;
@@ -38,7 +46,7 @@ public class MoveAction {
 				parsedReactions.add(reaction);
 			}
 		}
-		reactions = List.copyOf(parsedReactions);
+		reactionWindows = List.copyOf(parsedReactions);
 		List<Branch> parsed = new ArrayList<>();
 		for (JsonElement entry : MoveJson.array(data, "branches")) {
 			parsed.add(new Branch(MoveJson.object(entry, "branch"), duration, rules));
@@ -73,36 +81,6 @@ public class MoveAction {
 		return List.copyOf(result);
 	}
 
-	public int getDuration() {
-		return duration;
-	}
-
-	public List<Window> getWindows() {
-		return windows;
-	}
-
-	public List<ReactionWindow> getReactionWindows() {
-		return reactions;
-	}
-
-	public List<Branch> getBranches() {
-		return branches;
-	}
-
-	public Input getInput() {
-		return input;
-	}
-
-	@Nullable
-	public Charge getCharge() {
-		return charge;
-	}
-
-	@Nullable
-	public Channel getChannel() {
-		return channel;
-	}
-
 	// 返回动作声明的移动数据副本
 	public JsonObject getMotion() {
 		return motion.deepCopy();
@@ -114,21 +92,21 @@ public class MoveAction {
 	}
 
 	public static class Input {
+		@Getter
 		private final int buffer;
 
 		private Input(JsonObject data) {
 			MoveJson.fields(data, "buffer");
 			buffer = MoveJson.ticks(data, "buffer", 0);
 		}
-
-		public int getBuffer() {
-			return buffer;
-		}
 	}
 
 	public static class Charge {
+		@Getter
 		private final List<Integer> levels;
+		@Getter
 		private final boolean hold;
+		@Getter
 		private final @Nullable ResourceLocation input;
 
 		private Charge(JsonObject data) {
@@ -149,27 +127,17 @@ public class MoveAction {
 			input = MoveJson.optionalId(data, "input");
 		}
 
-		public List<Integer> getLevels() {
-			return levels;
-		}
-
-		public boolean isHold() {
-			return hold;
-		}
-
-		@Nullable
-		public ResourceLocation getInput() {
-			return input;
-		}
-
 		public int getMaxLevel() {
 			return levels.size();
 		}
 	}
 
 	public static class Channel {
+		@Getter
 		private final Map<ResourceLocation, Double> cost;
+		@Getter
 		private final int interval;
+		@Getter
 		private final @Nullable ResourceLocation input;
 
 		private Channel(JsonObject data) {
@@ -181,23 +149,12 @@ public class MoveAction {
 			}
 			input = MoveJson.optionalId(data, "input");
 		}
-
-		public Map<ResourceLocation, Double> getCost() {
-			return cost;
-		}
-
-		public int getInterval() {
-			return interval;
-		}
-
-		@Nullable
-		public ResourceLocation getInput() {
-			return input;
-		}
 	}
 
 	public static class Window {
+		@Getter
 		private final int start;
+		@Getter
 		private final int end;
 
 		private Window(JsonObject window, int duration) {
@@ -207,21 +164,18 @@ public class MoveAction {
 				throw new IllegalArgumentException("Invalid action window [" + start + ", " + end + ")");
 			}
 		}
-
-		public int getStart() {
-			return start;
-		}
-
-		public int getEnd() {
-			return end;
-		}
 	}
 
 	public static class Branch {
+		@Getter
 		private final ResourceLocation move;
+		@Getter
 		private final Window window;
+		@Getter
 		private final Condition condition;
+		@Getter
 		private final ResourceLocation input;
+		@Getter
 		private final boolean cancel;
 
 		private Branch(JsonObject data, int duration, MoveRules rules) {
@@ -232,26 +186,6 @@ public class MoveAction {
 			ResourceLocation declaredInput = MoveJson.optionalId(data, "input");
 			input = declaredInput == null ? MotionValue.loadResource("attack") : declaredInput;
 			cancel = MoveJson.flag(data, "cancel", false);
-		}
-
-		public ResourceLocation getMove() {
-			return move;
-		}
-
-		public Window getWindow() {
-			return window;
-		}
-
-		public Condition getCondition() {
-			return condition;
-		}
-
-		public ResourceLocation getInput() {
-			return input;
-		}
-
-		public boolean isCancel() {
-			return cancel;
 		}
 	}
 }

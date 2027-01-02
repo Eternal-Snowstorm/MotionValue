@@ -1,12 +1,15 @@
 package dev.celestiacraft.motion_value.api.attack;
 
+import lombok.Getter;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
 public class SweptVolume {
+	@Getter
 	private final WorldVolume start;
+	@Getter
 	private final @Nullable WorldVolume end;
 
 	private SweptVolume(WorldVolume start, @Nullable WorldVolume end) {
@@ -26,15 +29,6 @@ public class SweptVolume {
 			return new SweptVolume(start, null);
 		}
 		return new SweptVolume(start, end);
-	}
-
-	public WorldVolume getStart() {
-		return start;
-	}
-
-	@Nullable
-	public WorldVolume getEnd() {
-		return end;
 	}
 
 	public boolean isSwept() {

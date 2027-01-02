@@ -1,15 +1,23 @@
 package dev.celestiacraft.motion_value.api.rule;
 
+import dev.celestiacraft.motion_value.MotionValue;
 import dev.celestiacraft.motion_value.api.attack.AttackContext;
 import dev.celestiacraft.motion_value.api.attack.AttackDamage;
 import dev.celestiacraft.motion_value.api.event.CombatStage;
 import dev.celestiacraft.motion_value.api.event.RuleEvent;
+import dev.celestiacraft.motion_value.api.feedback.FeedbackService;
 import dev.celestiacraft.motion_value.api.modifier.ModifierApi;
 import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
 import dev.celestiacraft.motion_value.api.modifier.ModifierSnapshot;
+import dev.celestiacraft.motion_value.api.move.MoveDefinition;
+import dev.celestiacraft.motion_value.api.move.MoveRegistry;
 import dev.celestiacraft.motion_value.api.skill.SkillApi;
+import dev.celestiacraft.motion_value.common.attack.IndirectSource;
 import dev.celestiacraft.motion_value.common.somatics.SomaticsAdapter;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.common.MinecraftForge;
 import top.matcha.somatics.api.damage.DamagePacket;
 import top.matcha.somatics.api.damage.HitReceipt;
@@ -24,6 +32,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -100,7 +109,9 @@ public class TriggerRegistry {
 		context.requireServer();
 		AttackContext attack = Objects.requireNonNull(context.getAttack(), "attack");
 		return runHit(context, modifiers, reaction, calculate, (packet) -> {
-			return SomaticsAdapter.resolve(attack, packet);
+			return settle(context, packet, () -> {
+				return SomaticsAdapter.resolve(attack, packet);
+			});
 		}, Objects.requireNonNull(onBlocked, "onBlocked"));
 	}
 
@@ -166,7 +177,35 @@ public class TriggerRegistry {
 		return Optional.of(receipt);
 	}
 
-	// 追加伤害与主命中共用原版事件防重边界
+	// 仅向本次命中的负责人发布正式回执
+	static HitReceipt settle(RuleContext context, DamagePacket packet, Supplier<HitReceipt> resolve) {
+		AttackContext attack = context.getAttack();
+		LivingEntity target = attack == null ? context.getTarget() : attack.getTarget();
+		HitReceipt receipt = resolve.get();
+		if (target == null || !(target.level() instanceof ServerLevel level)
+				|| receipt == null || receipt.outcome() != ResolutionOutcome.SETTLED || receipt.invalidated()) {
+			return receipt;
+		}
+		ResourceLocation moveId = attack == null ? null : attack.getMoveId();
+		AttackDamage damage = attack == null ? null : attack.getDamage();
+		ResourceLocation critical = damage != null && damage.getPacket() == packet
+				? damage.getCriticalType() : AttackDamage.NORMAL;
+		try {
+			UUID owner = IndirectSource.responsible(context);
+			ServerPlayer player = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
+			if (player == null || player.hasDisconnected() || player.level() != level) {
+				return receipt;
+			}
+			MoveDefinition move = moveId == null ? null : MoveRegistry.INSTANCE.snapshot().move(moveId).orElse(null);
+			FeedbackService.publish(player, move == null ? null : move.getAttacker().getId(), moveId,
+					target, packet, receipt, critical);
+		} catch (RuntimeException exception) {
+			MotionValue.LOGGER.warn("Failed to publish hit feedback for {}", moveId, exception);
+		}
+		return receipt;
+	}
+
+	// 保存嵌套结算上下文，避免重复进入原版受击反应
 	static HitReceipt submit(RuleContext context, Supplier<HitReceipt> resolve) {
 		RuleContext previous = RESOLVING.get();
 		RESOLVING.set(context);

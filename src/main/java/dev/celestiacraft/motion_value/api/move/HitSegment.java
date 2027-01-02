@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.celestiacraft.motion_value.api.rule.Rule;
 import dev.celestiacraft.motion_value.api.rule.TriggerRegistry;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -18,14 +19,21 @@ import java.util.Map;
 import java.util.Set;
 
 public class HitSegment {
+	@Getter
 	private final String group;
+	@Getter
 	private final Set<ResourceLocation> dedupeTags;
+	@Getter
 	private final List<MoveAction.Window> windows;
 	private final List<JsonObject> volumes;
+	@Getter
 	private final MoveDamage damage;
 	private final @Nullable ImpactLevel impactLevel;
+	@Getter
 	private final Map<ImpactLevel, ImpactSpec> impacts;
+	@Getter
 	private final int hitStop;
+	@Getter
 	private final TriggerRegistry triggers;
 
 	HitSegment(JsonObject data, int duration, MoveRules parser, List<Rule> moveRules) {
@@ -120,40 +128,12 @@ public class HitSegment {
 		return new ImpactSpec(level, time, knockback);
 	}
 
-	public String getGroup() {
-		return group;
-	}
-
-	public Set<ResourceLocation> getDedupeTags() {
-		return dedupeTags;
-	}
-
-	public List<MoveAction.Window> getWindows() {
-		return windows;
-	}
-
 	public List<JsonObject> getVolumes() {
 		return volumes.stream().map(JsonObject::deepCopy).toList();
-	}
-
-	public MoveDamage getDamage() {
-		return damage;
 	}
 
 	@Nullable
 	public ImpactSpec getImpact() {
 		return impactLevel == null ? null : impacts.get(impactLevel);
-	}
-
-	public Map<ImpactLevel, ImpactSpec> getImpacts() {
-		return impacts;
-	}
-
-	public int getHitStop() {
-		return hitStop;
-	}
-
-	public TriggerRegistry getTriggers() {
-		return triggers;
 	}
 }

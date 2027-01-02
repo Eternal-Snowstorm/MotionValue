@@ -6,6 +6,8 @@ import dev.celestiacraft.motion_value.api.modifier.ModifierSnapshot;
 import dev.celestiacraft.motion_value.api.rule.Condition;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.api.rule.RuleValues;
+import lombok.AccessLevel;
+import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
@@ -49,12 +51,14 @@ class EnhancementSession {
 	}
 
 	private final @Nullable Player player;
+	@Getter(AccessLevel.PACKAGE)
 	private final boolean readOnly;
 	private final Map<ResourceLocation, Slot> slots;
 	private final @Nullable Consumer<WeaponEnhancementEvents.EnhancementEvent> publisher;
 	private final @Nullable Runnable syncAction;
 	private final @Nullable ConditionTester conditionTester;
-	private @Nullable ItemStack weapon;
+	@Getter(AccessLevel.PACKAGE)
+	private @Nullable ItemStack itemStack;
 
 	// 按当前武器的绑定建立会话
 	EnhancementSession(ItemStack weapon, @Nullable Player player, boolean readOnly,
@@ -70,7 +74,7 @@ class EnhancementSession {
 			List<ResourceLocation> boundIds,
 			@Nullable Consumer<WeaponEnhancementEvents.EnhancementEvent> publisher,
 			@Nullable Runnable syncAction, @Nullable ConditionTester conditionTester) {
-		this.weapon = weapon;
+		this.itemStack = weapon;
 		this.player = player;
 		this.readOnly = readOnly;
 		this.publisher = publisher;
@@ -86,17 +90,8 @@ class EnhancementSession {
 		this.slots = Collections.unmodifiableMap(map);
 	}
 
-	boolean isReadOnly() {
-		return readOnly;
-	}
-
-	@Nullable
-	ItemStack getItemStack() {
-		return weapon;
-	}
-
 	synchronized void setWeapon(ItemStack weapon) {
-		this.weapon = Objects.requireNonNull(weapon, "weapon");
+		this.itemStack = Objects.requireNonNull(weapon, "weapon");
 	}
 
 	// 推进布尔标记倒计时, 到期按定义熄灭或保持点亮
@@ -522,7 +517,7 @@ class EnhancementSession {
 	}
 
 	private EnhancementContext context() {
-		return new EnhancementContext(player, weapon);
+		return new EnhancementContext(player, itemStack);
 	}
 
 	private void publish(WeaponEnhancementEvents.EnhancementEvent event) {

@@ -9,6 +9,7 @@ import dev.celestiacraft.motion_value.api.move.MoveRegistry;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.api.rule.RuleValues;
 import dev.celestiacraft.motion_value.common.event.ActionStartEvent;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -713,6 +714,7 @@ public class ActionTest {
 	private static class FakeActor implements ActionCore.ActorHandle {
 		private final UUID uuid;
 		private final int entityId;
+		@Getter
 		private final boolean player;
 		private final ItemStack weapon;
 		private final ResourceLocation attackerId;
@@ -740,11 +742,6 @@ public class ActionTest {
 		@Override
 		public int entityId() {
 			return entityId;
-		}
-
-		@Override
-		public boolean isPlayer() {
-			return player;
 		}
 
 		@Override

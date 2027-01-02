@@ -6,6 +6,7 @@ import dev.celestiacraft.motion_value.api.attack.WorldVolume;
 import dev.celestiacraft.motion_value.api.move.HitSegment;
 import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.move.MoveAction;
+import lombok.Getter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -20,24 +21,27 @@ import java.util.Set;
 
 public class AttackRuntimeState {
 	private final AttackSegmentRuntime runtime;
+	@Getter
 	private final ResourceLocation moveId;
 	private final Set<Integer> startedSegments = new HashSet<>();
 	private int lastTick = Integer.MIN_VALUE;
+	@Getter
 	private @Nullable AttackSegmentHandle activeHandle;
+	@Getter
 	private int activeSegmentIndex = -1;
+	@Getter
 	private @Nullable List<WorldVolume> previousVolumes;
+	@Getter
 	private @Nullable Vec3 previousAnchor;
+	@Getter
 	private @Nullable ResourceKey<Level> previousDimension;
+	@Getter
 	private @Nullable Level lastLevel;
 
 	// 绑定固定动作运行时与招式标识
 	public AttackRuntimeState(AttackSegmentRuntime runtime, ResourceLocation moveId) {
 		this.runtime = Objects.requireNonNull(runtime, "runtime");
 		this.moveId = Objects.requireNonNull(moveId, "moveId");
-	}
-
-	public ResourceLocation getMoveId() {
-		return moveId;
 	}
 
 	// 同一运行时只接受递增的逻辑 tick
@@ -88,32 +92,8 @@ public class AttackRuntimeState {
 		return activeHandle;
 	}
 
-	@Nullable
-	public AttackSegmentHandle getActiveHandle() {
-		return activeHandle;
-	}
-
-	public int getActiveSegmentIndex() {
-		return activeSegmentIndex;
-	}
-
 	public boolean hasStarted(int segmentIndex) {
 		return startedSegments.contains(segmentIndex);
-	}
-
-	@Nullable
-	public List<WorldVolume> getPreviousVolumes() {
-		return previousVolumes;
-	}
-
-	@Nullable
-	public Vec3 getPreviousAnchor() {
-		return previousAnchor;
-	}
-
-	@Nullable
-	public ResourceKey<Level> getPreviousDimension() {
-		return previousDimension;
 	}
 
 	// 保存本次采样姿态供下一 tick 构造扫掠
@@ -133,11 +113,6 @@ public class AttackRuntimeState {
 	// 记录最近推进所在世界供结束时清理实体缓存
 	public void setLastLevel(Level level) {
 		this.lastLevel = level;
-	}
-
-	@Nullable
-	public Level getLastLevel() {
-		return lastLevel;
 	}
 
 	// 判断 tick 是否位于该段任一半开窗口内

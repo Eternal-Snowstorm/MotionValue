@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.attack;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -9,12 +10,19 @@ import top.matcha.somatics.common.parts.BodyPartEntity;
 import java.util.Objects;
 
 public class HitPart {
+	@Getter
 	private final ResourceLocation partId;
+	@Getter
 	private final int boxIndex;
+	@Getter
 	private final int order;
+	@Getter
 	private final AABB box;
+	@Getter
 	private final boolean head;
+	@Getter
 	private final double hitzoneScore;
+	@Getter
 	private final @Nullable BodyPartEntity partEntity;
 
 	// 保存单个候选部位碰撞箱的全部选择信息
@@ -35,36 +43,7 @@ public class HitPart {
 		this.partEntity = partEntity;
 	}
 
-	public ResourceLocation getPartId() {
-		return partId;
-	}
-
-	public int getBoxIndex() {
-		return boxIndex;
-	}
-
-	public int getOrder() {
-		return order;
-	}
-
-	public AABB getBox() {
-		return box;
-	}
-
 	public Vec3 getCenter() {
 		return box.getCenter();
-	}
-
-	public boolean isHead() {
-		return head;
-	}
-
-	public double getHitzoneScore() {
-		return hitzoneScore;
-	}
-
-	@Nullable
-	public BodyPartEntity getPartEntity() {
-		return partEntity;
 	}
 }

@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.api.skill;
 
 import dev.celestiacraft.motion_value.MotionValue;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Objects;
@@ -14,8 +15,11 @@ public class SkillEquipmentSource {
 
 	private static final String[] ARMOR_SLOTS = {"feet", "legs", "chest", "head"};
 
+	@Getter
 	private final Kind kind;
+	@Getter
 	private final ResourceLocation id;
+	@Getter
 	private final int slot;
 
 	// 记录装备来源类型、稳定标识与槽位序号
@@ -55,18 +59,6 @@ public class SkillEquipmentSource {
 	// 生成使用方显式注册的附加来源
 	public static SkillEquipmentSource extra(ResourceLocation id, int slot) {
 		return new SkillEquipmentSource(Kind.EXTRA, id, slot);
-	}
-
-	public Kind getKind() {
-		return kind;
-	}
-
-	public ResourceLocation getId() {
-		return id;
-	}
-
-	public int getSlot() {
-		return slot;
 	}
 
 	@Override

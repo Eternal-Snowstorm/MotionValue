@@ -2,6 +2,7 @@ package dev.celestiacraft.motion_value.api.enhancement;
 
 import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
 import dev.celestiacraft.motion_value.api.rule.Condition;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Arrays;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public class LevelEnhancementDefinition extends EnhancementDefinition {
+	@Getter
 	private final int maxLevel;
 	private final Map<Integer, List<ModifierEntry>> modifiersByLevel;
 
@@ -32,10 +34,6 @@ public class LevelEnhancementDefinition extends EnhancementDefinition {
 
 	public static Builder builder(ResourceLocation id, int maxLevel) {
 		return new Builder(id, maxLevel);
-	}
-
-	public int getMaxLevel() {
-		return maxLevel;
 	}
 
 	// 读取指定等级的不可变修正条目集合

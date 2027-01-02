@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -9,10 +10,15 @@ import java.util.List;
 import java.util.Objects;
 
 public class WeaponResourceDefinition {
+	@Getter
 	private final ResourceLocation id;
+	@Getter
 	private final @Nullable MeterDefinition meter;
+	@Getter
 	private final @Nullable LoadoutDefinition loadout;
+	@Getter
 	private final @Nullable SequenceDefinition sequence;
+	@Getter
 	private final List<ResourceLocation> dependencies;
 
 	private WeaponResourceDefinition(Builder builder) {
@@ -25,26 +31,6 @@ public class WeaponResourceDefinition {
 
 	public static Builder builder(ResourceLocation id) {
 		return new Builder(id);
-	}
-
-	public ResourceLocation getId() {
-		return id;
-	}
-
-	public @Nullable MeterDefinition getMeter() {
-		return meter;
-	}
-
-	public @Nullable LoadoutDefinition getLoadout() {
-		return loadout;
-	}
-
-	public @Nullable SequenceDefinition getSequence() {
-		return sequence;
-	}
-
-	public List<ResourceLocation> getDependencies() {
-		return dependencies;
 	}
 
 	public static class Builder {

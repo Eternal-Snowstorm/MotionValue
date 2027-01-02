@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public class WeaponResourceProfile {
+	@Getter
 	private final ResourceLocation weaponId;
 	private final Map<ResourceLocation, Binding> bindings;
 
@@ -29,10 +31,6 @@ public class WeaponResourceProfile {
 		return new Builder(WeaponResourceRegistry.itemId(item));
 	}
 
-	public ResourceLocation getWeaponId() {
-		return weaponId;
-	}
-
 	public List<Binding> getBindings() {
 		return List.copyOf(bindings.values());
 	}
@@ -42,9 +40,13 @@ public class WeaponResourceProfile {
 	}
 
 	public static class Binding {
+		@Getter
 		private final ResourceLocation resourceId;
+		@Getter
 		private final @Nullable Integer meterInitial;
+		@Getter
 		private final @Nullable LoadoutProfile loadout;
+		@Getter
 		private final @Nullable SequenceProfile sequence;
 
 		Binding(BindingBuilder builder) {
@@ -54,21 +56,6 @@ public class WeaponResourceProfile {
 			this.sequence = builder.sequence;
 		}
 
-		public ResourceLocation getResourceId() {
-			return resourceId;
-		}
-
-		public @Nullable Integer getMeterInitial() {
-			return meterInitial;
-		}
-
-		public @Nullable LoadoutProfile getLoadout() {
-			return loadout;
-		}
-
-		public @Nullable SequenceProfile getSequence() {
-			return sequence;
-		}
 	}
 
 	static class BindingBuilder {
@@ -130,8 +117,11 @@ public class WeaponResourceProfile {
 	}
 
 	public static class LoadoutProfile {
+		@Getter
 		private final Map<ResourceLocation, Integer> capacities;
+		@Getter
 		private final @Nullable ResourceLocation initialOption;
+		@Getter
 		private final int initialLoaded;
 
 		private LoadoutProfile(Builder builder) {
@@ -142,18 +132,6 @@ public class WeaponResourceProfile {
 
 		public static Builder builder() {
 			return new Builder();
-		}
-
-		public Map<ResourceLocation, Integer> getCapacities() {
-			return capacities;
-		}
-
-		public @Nullable ResourceLocation getInitialOption() {
-			return initialOption;
-		}
-
-		public int getInitialLoaded() {
-			return initialLoaded;
 		}
 
 		public static class Builder {
@@ -200,11 +178,17 @@ public class WeaponResourceProfile {
 	}
 
 	public static class SequenceProfile {
+		@Getter
 		private final @Nullable List<ResourceLocation> notes;
+		@Getter
 		private final @Nullable List<ResourceLocation> melodies;
+		@Getter
 		private final SequenceDefinition.PerformanceMode mode;
+		@Getter
 		private final int matchWindowTicks;
+		@Getter
 		private final int queueLimit;
+		@Getter
 		private final int encoreQueueLimit;
 
 		private SequenceProfile(Builder builder) {
@@ -218,30 +202,6 @@ public class WeaponResourceProfile {
 
 		public static Builder builder() {
 			return new Builder();
-		}
-
-		public @Nullable List<ResourceLocation> getNotes() {
-			return notes;
-		}
-
-		public @Nullable List<ResourceLocation> getMelodies() {
-			return melodies;
-		}
-
-		public SequenceDefinition.PerformanceMode getMode() {
-			return mode;
-		}
-
-		public int getMatchWindowTicks() {
-			return matchWindowTicks;
-		}
-
-		public int getQueueLimit() {
-			return queueLimit;
-		}
-
-		public int getEncoreQueueLimit() {
-			return encoreQueueLimit;
 		}
 
 		public static class Builder {

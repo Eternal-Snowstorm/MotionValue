@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.Cancelable;
@@ -40,27 +41,24 @@ public class WeaponResourceEvents {
 	}
 
 	public static class WeaponResourceEvent extends Event {
+		@Getter
 		private final WeaponResourceContext context;
+		@Getter
 		private final ResourceLocation resourceId;
 
 		protected WeaponResourceEvent(WeaponResourceContext context, ResourceLocation resourceId) {
 			this.context = Objects.requireNonNull(context, "context");
 			this.resourceId = Objects.requireNonNull(resourceId, "resourceId");
 		}
-
-		public WeaponResourceContext getContext() {
-			return context;
-		}
-
-		public ResourceLocation getResourceId() {
-			return resourceId;
-		}
 	}
 
 	@Cancelable
 	public static class MeterBeforeChange extends WeaponResourceEvent {
+		@Getter
 		private final int oldValue;
+		@Getter
 		private final int newValue;
+		@Getter
 		private final MeterOperation operation;
 
 		public MeterBeforeChange(WeaponResourceContext context, ResourceLocation resourceId,
@@ -70,25 +68,18 @@ public class WeaponResourceEvents {
 			this.newValue = newValue;
 			this.operation = Objects.requireNonNull(operation, "operation");
 		}
-
-		public int getOldValue() {
-			return oldValue;
-		}
-
-		public int getNewValue() {
-			return newValue;
-		}
-
-		public MeterOperation getOperation() {
-			return operation;
-		}
 	}
 
 	public static class MeterChanged extends WeaponResourceEvent {
+		@Getter
 		private final int oldValue;
+		@Getter
 		private final int newValue;
+		@Getter
 		private final int oldStage;
+		@Getter
 		private final int newStage;
+		@Getter
 		private final MeterOperation operation;
 
 		public MeterChanged(WeaponResourceContext context, ResourceLocation resourceId,
@@ -100,31 +91,14 @@ public class WeaponResourceEvents {
 			this.newStage = newStage;
 			this.operation = Objects.requireNonNull(operation, "operation");
 		}
-
-		public int getOldValue() {
-			return oldValue;
-		}
-
-		public int getNewValue() {
-			return newValue;
-		}
-
-		public int getOldStage() {
-			return oldStage;
-		}
-
-		public int getNewStage() {
-			return newStage;
-		}
-
-		public MeterOperation getOperation() {
-			return operation;
-		}
 	}
 
 	public static class MeterStageChanged extends WeaponResourceEvent {
+		@Getter
 		private final int value;
+		@Getter
 		private final int oldStage;
+		@Getter
 		private final int newStage;
 
 		public MeterStageChanged(WeaponResourceContext context, ResourceLocation resourceId,
@@ -134,26 +108,19 @@ public class WeaponResourceEvents {
 			this.oldStage = oldStage;
 			this.newStage = newStage;
 		}
-
-		public int getValue() {
-			return value;
-		}
-
-		public int getOldStage() {
-			return oldStage;
-		}
-
-		public int getNewStage() {
-			return newStage;
-		}
 	}
 
 	@Cancelable
 	public static class LoadoutBeforeChange extends WeaponResourceEvent {
+		@Getter
 		private final @Nullable ResourceLocation oldSelected;
+		@Getter
 		private final @Nullable ResourceLocation newSelected;
+		@Getter
 		private final int oldLoaded;
+		@Getter
 		private final int newLoaded;
+		@Getter
 		private final LoadoutOperation operation;
 
 		public LoadoutBeforeChange(WeaponResourceContext context, ResourceLocation resourceId,
@@ -167,32 +134,18 @@ public class WeaponResourceEvents {
 			this.operation = Objects.requireNonNull(operation, "operation");
 		}
 
-		public @Nullable ResourceLocation getOldSelected() {
-			return oldSelected;
-		}
-
-		public @Nullable ResourceLocation getNewSelected() {
-			return newSelected;
-		}
-
-		public int getOldLoaded() {
-			return oldLoaded;
-		}
-
-		public int getNewLoaded() {
-			return newLoaded;
-		}
-
-		public LoadoutOperation getOperation() {
-			return operation;
-		}
 	}
 
 	public static class LoadoutChanged extends WeaponResourceEvent {
+		@Getter
 		private final @Nullable ResourceLocation oldSelected;
+		@Getter
 		private final @Nullable ResourceLocation newSelected;
+		@Getter
 		private final int oldLoaded;
+		@Getter
 		private final int newLoaded;
+		@Getter
 		private final LoadoutOperation operation;
 
 		public LoadoutChanged(WeaponResourceContext context, ResourceLocation resourceId,
@@ -206,30 +159,13 @@ public class WeaponResourceEvents {
 			this.operation = Objects.requireNonNull(operation, "operation");
 		}
 
-		public @Nullable ResourceLocation getOldSelected() {
-			return oldSelected;
-		}
-
-		public @Nullable ResourceLocation getNewSelected() {
-			return newSelected;
-		}
-
-		public int getOldLoaded() {
-			return oldLoaded;
-		}
-
-		public int getNewLoaded() {
-			return newLoaded;
-		}
-
-		public LoadoutOperation getOperation() {
-			return operation;
-		}
 	}
 
 	@Cancelable
 	public static class NoteBeforePlayed extends WeaponResourceEvent {
+		@Getter
 		private final ResourceLocation noteId;
+		@Getter
 		private final List<ResourceLocation> sequence;
 
 		public NoteBeforePlayed(WeaponResourceContext context, ResourceLocation resourceId,
@@ -238,19 +174,14 @@ public class WeaponResourceEvents {
 			this.noteId = Objects.requireNonNull(noteId, "noteId");
 			this.sequence = List.copyOf(sequence);
 		}
-
-		public ResourceLocation getNoteId() {
-			return noteId;
-		}
-
-		public List<ResourceLocation> getSequence() {
-			return sequence;
-		}
 	}
 
 	public static class NotePlayed extends WeaponResourceEvent {
+		@Getter
 		private final ResourceLocation noteId;
+		@Getter
 		private final List<ResourceLocation> sequence;
+		@Getter
 		private final List<ResourceLocation> matchedMelodies;
 
 		public NotePlayed(WeaponResourceContext context, ResourceLocation resourceId,
@@ -260,22 +191,12 @@ public class WeaponResourceEvents {
 			this.sequence = List.copyOf(sequence);
 			this.matchedMelodies = List.copyOf(matchedMelodies);
 		}
-
-		public ResourceLocation getNoteId() {
-			return noteId;
-		}
-
-		public List<ResourceLocation> getSequence() {
-			return sequence;
-		}
-
-		public List<ResourceLocation> getMatchedMelodies() {
-			return matchedMelodies;
-		}
 	}
 
 	public static class MelodyMatched extends WeaponResourceEvent {
+		@Getter
 		private final ResourceLocation melodyId;
+		@Getter
 		private final List<ResourceLocation> sequence;
 
 		public MelodyMatched(WeaponResourceContext context, ResourceLocation resourceId,
@@ -284,19 +205,13 @@ public class WeaponResourceEvents {
 			this.melodyId = Objects.requireNonNull(melodyId, "melodyId");
 			this.sequence = List.copyOf(sequence);
 		}
-
-		public ResourceLocation getMelodyId() {
-			return melodyId;
-		}
-
-		public List<ResourceLocation> getSequence() {
-			return sequence;
-		}
 	}
 
 	@Cancelable
 	public static class MelodyBeforeActivate extends WeaponResourceEvent {
+		@Getter
 		private final ResourceLocation melodyId;
+		@Getter
 		private final boolean active;
 
 		public MelodyBeforeActivate(WeaponResourceContext context, ResourceLocation resourceId,
@@ -305,18 +220,12 @@ public class WeaponResourceEvents {
 			this.melodyId = Objects.requireNonNull(melodyId, "melodyId");
 			this.active = active;
 		}
-
-		public ResourceLocation getMelodyId() {
-			return melodyId;
-		}
-
-		public boolean isActive() {
-			return active;
-		}
 	}
 
 	public static class MelodyActivated extends WeaponResourceEvent {
+		@Getter
 		private final ResourceLocation melodyId;
+		@Getter
 		private final int remainingTicks;
 
 		public MelodyActivated(WeaponResourceContext context, ResourceLocation resourceId,
@@ -325,19 +234,14 @@ public class WeaponResourceEvents {
 			this.melodyId = Objects.requireNonNull(melodyId, "melodyId");
 			this.remainingTicks = remainingTicks;
 		}
-
-		public ResourceLocation getMelodyId() {
-			return melodyId;
-		}
-
-		public int getRemainingTicks() {
-			return remainingTicks;
-		}
 	}
 
 	public static class MelodyRefreshed extends WeaponResourceEvent {
+		@Getter
 		private final ResourceLocation melodyId;
+		@Getter
 		private final int remainingTicks;
+		@Getter
 		private final boolean encore;
 
 		public MelodyRefreshed(WeaponResourceContext context, ResourceLocation resourceId,
@@ -347,22 +251,12 @@ public class WeaponResourceEvents {
 			this.remainingTicks = remainingTicks;
 			this.encore = encore;
 		}
-
-		public ResourceLocation getMelodyId() {
-			return melodyId;
-		}
-
-		public int getRemainingTicks() {
-			return remainingTicks;
-		}
-
-		public boolean isEncore() {
-			return encore;
-		}
 	}
 
 	public static class MelodyEnded extends WeaponResourceEvent {
+		@Getter
 		private final ResourceLocation melodyId;
+		@Getter
 		private final MelodyEndReason reason;
 
 		public MelodyEnded(WeaponResourceContext context, ResourceLocation resourceId,
@@ -370,14 +264,6 @@ public class WeaponResourceEvents {
 			super(context, resourceId);
 			this.melodyId = Objects.requireNonNull(melodyId, "melodyId");
 			this.reason = Objects.requireNonNull(reason, "reason");
-		}
-
-		public ResourceLocation getMelodyId() {
-			return melodyId;
-		}
-
-		public MelodyEndReason getReason() {
-			return reason;
 		}
 	}
 }

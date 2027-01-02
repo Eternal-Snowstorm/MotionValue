@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.api.action;
 
 import dev.celestiacraft.motion_value.api.resource.SequenceDefinition;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -393,6 +394,7 @@ public class PerformanceTest {
 	}
 
 	private static class FakeSequence implements PerformanceEngine.PerformanceSequence {
+		@Getter
 		private final SequenceDefinition.PerformanceMode mode;
 		private final Set<ResourceLocation> notes;
 		private final List<ResourceLocation> played = new ArrayList<>();
@@ -408,11 +410,6 @@ public class PerformanceTest {
 		private FakeSequence(SequenceDefinition.PerformanceMode mode, Set<ResourceLocation> notes) {
 			this.mode = mode;
 			this.notes = new HashSet<>(notes);
-		}
-
-		@Override
-		public SequenceDefinition.PerformanceMode getMode() {
-			return mode;
 		}
 
 		@Override

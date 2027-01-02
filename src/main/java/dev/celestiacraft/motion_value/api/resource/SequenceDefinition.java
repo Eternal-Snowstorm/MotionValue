@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,6 +20,7 @@ public class SequenceDefinition {
 
 	private final Map<ResourceLocation, Note> notes;
 	private final Map<ResourceLocation, MelodyDefinition> melodies;
+	@Getter
 	private final List<ResourceLocation> insertRuleIds;
 
 	private SequenceDefinition(Builder builder) {
@@ -55,25 +57,15 @@ public class SequenceDefinition {
 		return List.copyOf(melodies.keySet());
 	}
 
-	public List<ResourceLocation> getInsertRuleIds() {
-		return insertRuleIds;
-	}
-
 	public static class Note {
+		@Getter
 		private final ResourceLocation id;
+		@Getter
 		private final boolean special;
 
 		private Note(ResourceLocation id, boolean special) {
 			this.id = id;
 			this.special = special;
-		}
-
-		public ResourceLocation getId() {
-			return id;
-		}
-
-		public boolean isSpecial() {
-			return special;
 		}
 	}
 

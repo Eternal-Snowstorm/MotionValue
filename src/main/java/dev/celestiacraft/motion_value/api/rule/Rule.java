@@ -1,13 +1,16 @@
 package dev.celestiacraft.motion_value.api.rule;
 
 import dev.celestiacraft.motion_value.api.event.RuleEvent;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.Objects;
 
 public class Rule {
+	@Getter
 	private final ResourceLocation trigger;
+	@Getter
 	private final int priority;
 	private final Condition condition;
 	private final List<EffectRegistry.Effect> effects;
@@ -21,14 +24,6 @@ public class Rule {
 		if (this.effects.isEmpty()) {
 			throw new IllegalArgumentException("Rule requires at least one effect");
 		}
-	}
-
-	public ResourceLocation getTrigger() {
-		return trigger;
-	}
-
-	public int getPriority() {
-		return priority;
 	}
 
 	// 技能只对匹配的触发点和成功执行的条件开始计时

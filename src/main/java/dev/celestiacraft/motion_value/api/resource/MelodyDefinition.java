@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -21,16 +22,27 @@ public class MelodyDefinition {
 		AREA
 	}
 
+	@Getter
 	private final ResourceLocation id;
+	@Getter
 	private final List<ResourceLocation> pattern;
+	@Getter
 	private final List<ResourceLocation> notes;
+	@Getter
 	private final int repeats;
+	@Getter
 	private final int durationTicks;
+	@Getter
 	private final int maxDurationTicks;
+	@Getter
 	private final int encoreTicks;
+	@Getter
 	private final RefreshMode refreshMode;
+	@Getter
 	private final Scope scope;
+	@Getter
 	private final boolean counter;
+	@Getter
 	private final List<ResourceLocation> effectIds;
 
 	private MelodyDefinition(Builder builder) {
@@ -55,52 +67,8 @@ public class MelodyDefinition {
 		return new Builder(id);
 	}
 
-	public ResourceLocation getId() {
-		return id;
-	}
-
-	public List<ResourceLocation> getPattern() {
-		return pattern;
-	}
-
-	public List<ResourceLocation> getNotes() {
-		return notes;
-	}
-
 	public int getLength() {
 		return notes.size();
-	}
-
-	public int getRepeats() {
-		return repeats;
-	}
-
-	public int getDurationTicks() {
-		return durationTicks;
-	}
-
-	public int getMaxDurationTicks() {
-		return maxDurationTicks;
-	}
-
-	public int getEncoreTicks() {
-		return encoreTicks;
-	}
-
-	public RefreshMode getRefreshMode() {
-		return refreshMode;
-	}
-
-	public Scope getScope() {
-		return scope;
-	}
-
-	public boolean isCounter() {
-		return counter;
-	}
-
-	public List<ResourceLocation> getEffectIds() {
-		return effectIds;
 	}
 
 	public static class Builder {

@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.skill;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -9,15 +10,12 @@ import java.util.Objects;
 public class SkillSnapshot {
 	public static final SkillSnapshot EMPTY = new SkillSnapshot(List.of());
 
+	@Getter
 	private final List<Entry> entries;
 
 	// 保存客户端可读的技能只读快照条目
 	public SkillSnapshot(List<Entry> entries) {
 		this.entries = List.copyOf(Objects.requireNonNull(entries, "entries"));
-	}
-
-	public List<Entry> getEntries() {
-		return entries;
 	}
 
 	public boolean isEmpty() {
@@ -39,13 +37,21 @@ public class SkillSnapshot {
 	}
 
 	public static class Entry {
+		@Getter
 		private final ResourceLocation skillId;
+		@Getter
 		private final int points;
+		@Getter
 		private final int level;
+		@Getter
 		private final int cooldown;
+		@Getter
 		private final int internalCooldown;
+		@Getter
 		private final int stacks;
+		@Getter
 		private final int duration;
+		@Getter
 		private final int temporaryModifiers;
 
 		// 记录单个技能的点数、等级与运行时状态
@@ -63,38 +69,6 @@ public class SkillSnapshot {
 			this.stacks = stacks;
 			this.duration = duration;
 			this.temporaryModifiers = temporaryModifiers;
-		}
-
-		public ResourceLocation getSkillId() {
-			return skillId;
-		}
-
-		public int getPoints() {
-			return points;
-		}
-
-		public int getLevel() {
-			return level;
-		}
-
-		public int getCooldown() {
-			return cooldown;
-		}
-
-		public int getInternalCooldown() {
-			return internalCooldown;
-		}
-
-		public int getStacks() {
-			return stacks;
-		}
-
-		public int getDuration() {
-			return duration;
-		}
-
-		public int getTemporaryModifiers() {
-			return temporaryModifiers;
 		}
 	}
 }

@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Objects;
@@ -13,10 +14,15 @@ public class MelodyEffectContext {
 		END
 	}
 
+	@Getter
 	private final WeaponResourceContext context;
+	@Getter
 	private final ResourceLocation resourceId;
+	@Getter
 	private final MelodyDefinition melody;
+	@Getter
 	private final Phase phase;
+	@Getter
 	private final int remainingTicks;
 
 	public MelodyEffectContext(WeaponResourceContext context, ResourceLocation resourceId,
@@ -26,25 +32,5 @@ public class MelodyEffectContext {
 		this.melody = Objects.requireNonNull(melody, "melody");
 		this.phase = Objects.requireNonNull(phase, "phase");
 		this.remainingTicks = remainingTicks;
-	}
-
-	public WeaponResourceContext getContext() {
-		return context;
-	}
-
-	public ResourceLocation getResourceId() {
-		return resourceId;
-	}
-
-	public MelodyDefinition getMelody() {
-		return melody;
-	}
-
-	public Phase getPhase() {
-		return phase;
-	}
-
-	public int getRemainingTicks() {
-		return remainingTicks;
 	}
 }

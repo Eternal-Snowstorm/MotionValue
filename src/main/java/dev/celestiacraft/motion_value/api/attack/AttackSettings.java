@@ -6,6 +6,7 @@ import dev.celestiacraft.motion_value.api.move.HitSegment;
 import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.rule.RuleValues;
 import dev.celestiacraft.motion_value.api.skill.SkillApi;
+import lombok.Getter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -119,27 +120,44 @@ public class AttackSettings {
 		return List.of();
 	};
 
+	@Getter
 	private DamageInputProvider damageInputProvider;
+	@Getter
 	private SharpnessTier defaultSharpness = SharpnessTier.NONE;
+	@Getter
 	private AttackForm defaultForm = AttackForm.MELEE;
 	private Set<ResourceLocation> defaultTraits = Set.of();
 	private Set<ResourceLocation> defaultWeaknessTags = Set.of();
 	private int defaultWeaknessThreshold = 0;
 	private double defaultAffinityBonus = 0.0D;
 	private List<ModifierSource> modifierSources = new ArrayList<>();
+	@Getter
 	private SkillLevelProvider skillLevelProvider;
+	@Getter
 	private PartSelectionStrategy partSelectionStrategy = PartSelectionStrategy.WEAKNESS_FIRST;
+	@Getter
 	private double partTieEpsilon = AoePartSelector.DEFAULT_TIE_EPSILON;
+	@Getter
 	private PartHitzoneProvider hitzoneProvider;
+	@Getter
 	private HeadPartProvider headPartProvider;
+	@Getter
 	private AoeCenterProvider aoeCenterProvider;
+	@Getter
 	private VolumePlacement volumePlacement;
+	@Getter
 	private TeleportDetector teleportDetector;
+	@Getter
 	private double teleportDistance = 8.0D;
+	@Getter
 	private TargetFilter targetFilter;
+	@Getter
 	private HitContextProvider hitContextProvider;
+	@Getter
 	private HitPositionProvider hitPositionProvider;
+	@Getter
 	private HitStopPolicy hitStopPolicy = HitStopPolicy.MAX;
+	@Getter
 	private HitStopPredicate hitStopPredicate;
 
 	// 建立带默认实现的可配置对象
@@ -186,10 +204,6 @@ public class AttackSettings {
 		return new AttackSettings();
 	}
 
-	public DamageInputProvider getDamageInputProvider() {
-		return damageInputProvider;
-	}
-
 	public void setDamageInputProvider(DamageInputProvider provider) {
 		this.damageInputProvider = Objects.requireNonNull(provider, "provider");
 	}
@@ -205,14 +219,6 @@ public class AttackSettings {
 		this.defaultWeaknessTags = Set.copyOf(Objects.requireNonNull(weaknessTags, "weaknessTags"));
 		this.defaultWeaknessThreshold = weaknessThreshold;
 		this.defaultAffinityBonus = affinityBonus;
-	}
-
-	public SharpnessTier getDefaultSharpness() {
-		return defaultSharpness;
-	}
-
-	public AttackForm getDefaultForm() {
-		return defaultForm;
 	}
 
 	// 返回默认与追加的修正来源顺序快照
@@ -245,24 +251,12 @@ public class AttackSettings {
 		return result;
 	}
 
-	public SkillLevelProvider getSkillLevelProvider() {
-		return skillLevelProvider;
-	}
-
 	public void setSkillLevelProvider(SkillLevelProvider provider) {
 		this.skillLevelProvider = Objects.requireNonNull(provider, "provider");
 	}
 
-	public PartSelectionStrategy getPartSelectionStrategy() {
-		return partSelectionStrategy;
-	}
-
 	public void setPartSelectionStrategy(PartSelectionStrategy strategy) {
 		this.partSelectionStrategy = Objects.requireNonNull(strategy, "strategy");
-	}
-
-	public double getPartTieEpsilon() {
-		return partTieEpsilon;
 	}
 
 	public void setPartTieEpsilon(double epsilon) {
@@ -272,48 +266,24 @@ public class AttackSettings {
 		this.partTieEpsilon = epsilon;
 	}
 
-	public PartHitzoneProvider getHitzoneProvider() {
-		return hitzoneProvider;
-	}
-
 	public void setHitzoneProvider(PartHitzoneProvider provider) {
 		this.hitzoneProvider = Objects.requireNonNull(provider, "provider");
-	}
-
-	public HeadPartProvider getHeadPartProvider() {
-		return headPartProvider;
 	}
 
 	public void setHeadPartProvider(HeadPartProvider provider) {
 		this.headPartProvider = Objects.requireNonNull(provider, "provider");
 	}
 
-	public AoeCenterProvider getAoeCenterProvider() {
-		return aoeCenterProvider;
-	}
-
 	public void setAoeCenterProvider(AoeCenterProvider provider) {
 		this.aoeCenterProvider = Objects.requireNonNull(provider, "provider");
-	}
-
-	public VolumePlacement getVolumePlacement() {
-		return volumePlacement;
 	}
 
 	public void setVolumePlacement(VolumePlacement placement) {
 		this.volumePlacement = Objects.requireNonNull(placement, "placement");
 	}
 
-	public TeleportDetector getTeleportDetector() {
-		return teleportDetector;
-	}
-
 	public void setTeleportDetector(TeleportDetector detector) {
 		this.teleportDetector = Objects.requireNonNull(detector, "detector");
-	}
-
-	public double getTeleportDistance() {
-		return teleportDistance;
 	}
 
 	public void setTeleportDistance(double distance) {
@@ -323,40 +293,20 @@ public class AttackSettings {
 		this.teleportDistance = distance;
 	}
 
-	public TargetFilter getTargetFilter() {
-		return targetFilter;
-	}
-
 	public void setTargetFilter(TargetFilter filter) {
 		this.targetFilter = Objects.requireNonNull(filter, "filter");
-	}
-
-	public HitContextProvider getHitContextProvider() {
-		return hitContextProvider;
 	}
 
 	public void setHitContextProvider(HitContextProvider provider) {
 		this.hitContextProvider = Objects.requireNonNull(provider, "provider");
 	}
 
-	public HitPositionProvider getHitPositionProvider() {
-		return hitPositionProvider;
-	}
-
 	public void setHitPositionProvider(HitPositionProvider provider) {
 		this.hitPositionProvider = Objects.requireNonNull(provider, "provider");
 	}
 
-	public HitStopPolicy getHitStopPolicy() {
-		return hitStopPolicy;
-	}
-
 	public void setHitStopPolicy(HitStopPolicy policy) {
 		this.hitStopPolicy = Objects.requireNonNull(policy, "policy");
-	}
-
-	public HitStopPredicate getHitStopPredicate() {
-		return hitStopPredicate;
 	}
 
 	public void setHitStopPredicate(HitStopPredicate predicate) {
@@ -408,7 +358,7 @@ public class AttackSettings {
 
 	// 默认由攻击者位置指向命中位置构造命中上下文
 	private static HitContext defaultHitContext(AttackHitInfo hit, Vec3 hitPosition) {
-		Vec3 source = hit.getActor().position();
+		Vec3 source = hit.getOrigin();
 		double dx = hitPosition.x - source.x;
 		double dy = hitPosition.y - source.y;
 		double dz = hitPosition.z - source.z;

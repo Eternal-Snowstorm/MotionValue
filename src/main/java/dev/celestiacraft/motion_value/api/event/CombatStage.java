@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.api.event;
 
 import dev.celestiacraft.motion_value.MotionValue;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Locale;
@@ -21,13 +22,10 @@ public enum CombatStage {
 	WEAKNESS,
 	HIT_POST;
 
+	@Getter
 	private final ResourceLocation id;
 
 	CombatStage() {
 		id = ResourceLocation.fromNamespaceAndPath(MotionValue.MODID, name().toLowerCase(Locale.ROOT));
-	}
-
-	public ResourceLocation getId() {
-		return id;
 	}
 }

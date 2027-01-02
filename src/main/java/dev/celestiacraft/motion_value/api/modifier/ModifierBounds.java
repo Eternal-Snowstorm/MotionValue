@@ -1,9 +1,12 @@
 package dev.celestiacraft.motion_value.api.modifier;
 
+import lombok.Getter;
 public class ModifierBounds {
 	public static final ModifierBounds UNBOUNDED = new ModifierBounds(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
 
+	@Getter
 	private final double minInclusive;
+	@Getter
 	private final double maxInclusive;
 
 	// 校验并保存闭区间上下限
@@ -21,14 +24,6 @@ public class ModifierBounds {
 	// 构造闭区间上下限
 	public static ModifierBounds of(double minInclusive, double maxInclusive) {
 		return new ModifierBounds(minInclusive, maxInclusive);
-	}
-
-	public double getMinInclusive() {
-		return minInclusive;
-	}
-
-	public double getMaxInclusive() {
-		return maxInclusive;
 	}
 
 	// 把结果钳制到闭区间内

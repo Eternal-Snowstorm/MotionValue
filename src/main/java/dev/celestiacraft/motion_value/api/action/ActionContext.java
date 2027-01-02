@@ -4,6 +4,7 @@ import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.modifier.ModifierApi;
 import dev.celestiacraft.motion_value.api.modifier.ModifierSnapshot;
 import dev.celestiacraft.motion_value.api.rule.RuleValues;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -13,13 +14,21 @@ import java.util.List;
 import java.util.Objects;
 
 public class ActionContext {
+	@Getter
 	private final @Nullable LivingEntity actor;
+	@Getter
 	private final @Nullable ItemStack weapon;
+	@Getter
 	private final ResourceLocation moveId;
+	@Getter
 	private final MoveDefinition definition;
+	@Getter
 	private final RuleValues values;
+	@Getter
 	private final long instanceId;
+	@Getter
 	private final ModifierSnapshot modifiers;
+	@Getter
 	private final @Nullable ResourceLocation inputId;
 
 	// 固化本次动作的发起者, 武器与变体结果
@@ -46,40 +55,5 @@ public class ActionContext {
 		this.instanceId = instanceId;
 		this.modifiers = Objects.requireNonNull(modifiers, "modifiers");
 		this.inputId = inputId;
-	}
-
-	@Nullable
-	public LivingEntity getActor() {
-		return actor;
-	}
-
-	@Nullable
-	public ItemStack getWeapon() {
-		return weapon;
-	}
-
-	public ResourceLocation getMoveId() {
-		return moveId;
-	}
-
-	public MoveDefinition getDefinition() {
-		return definition;
-	}
-
-	public RuleValues getValues() {
-		return values;
-	}
-
-	public long getInstanceId() {
-		return instanceId;
-	}
-
-	public ModifierSnapshot getModifiers() {
-		return modifiers;
-	}
-
-	@Nullable
-	public ResourceLocation getInputId() {
-		return inputId;
 	}
 }

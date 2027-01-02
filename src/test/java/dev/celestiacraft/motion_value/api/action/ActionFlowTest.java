@@ -3,13 +3,16 @@ package dev.celestiacraft.motion_value.api.action;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.celestiacraft.motion_value.api.attack.AttackSegmentRuntime;
+import dev.celestiacraft.motion_value.api.modifier.ModifierApi;
 import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
+import dev.celestiacraft.motion_value.api.modifier.ModifierSnapshot;
 import dev.celestiacraft.motion_value.api.modifier.ModifierStage;
 import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.move.MoveRegistry;
 import dev.celestiacraft.motion_value.api.rule.Condition;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.api.rule.RuleValues;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -79,6 +82,7 @@ public class ActionFlowTest {
 		testPendingBranchReentrancy();
 		testShortPressBufferedRelease();
 		testAimHoldShootAndClear();
+		testActionContextPublicApi();
 		System.out.println("Action flow checks passed: " + checks);
 	}
 
@@ -985,6 +989,64 @@ public class ActionFlowTest {
 		}
 	}
 
+	// 验证 ActionContext 构造默认值, 必填校验与只读访问
+	private static void testActionContextPublicApi() {
+		MoveDefinition move = MoveRegistry.INSTANCE.snapshot().move(MOD_COOLDOWN).orElseThrow();
+		RuleValues values = new RuleValues(SWORD, 2, Map.of(ENERGY, 5.0D), Map.of(), Map.of());
+		ModifierSnapshot snapshot = ModifierApi.snapshot(List.of(new ModifierEntry(ActionStats.COOLDOWN,
+				ModifierStage.FLAT, 4.0D, 0)));
+		LivingEntity actor = null;
+		ItemStack weapon = null;
+		ResourceLocation input = ActionRuntimeApi.AIM_INPUT;
+		ActionContext defaults = new ActionContext(actor, weapon, MOD_COOLDOWN, move, values, 41L);
+		check(defaults.getActor() == null && defaults.getWeapon() == null, "context nullable actor and weapon");
+		check(MOD_COOLDOWN.equals(defaults.getMoveId()) && defaults.getDefinition() == move,
+				"context identity fields");
+		check(defaults.getValues() == values && defaults.getInstanceId() == 41L, "context values and instance id");
+		check(defaults.getInputId() == null, "six-arg context defaults input id");
+		check(defaults.getModifiers() != null
+				&& defaults.getModifiers().evaluate(ActionStats.COOLDOWN, 2.0D) == 2.0D,
+				"six-arg context default empty modifiers");
+		ActionContext modified = new ActionContext(actor, weapon, MOD_COOLDOWN, move, values, 42L, snapshot);
+		check(modified.getActor() == null && modified.getWeapon() == null, "seven-arg nullable fields");
+		check(MOD_COOLDOWN.equals(modified.getMoveId()) && modified.getDefinition() == move
+				&& modified.getValues() == values && modified.getInstanceId() == 42L, "seven-arg getters");
+		check(modified.getModifiers() == snapshot, "seven-arg keeps supplied snapshot");
+		check(modified.getModifiers().evaluate(ActionStats.COOLDOWN, 2.0D) == 6.0D, "supplied snapshot evaluates");
+		check(modified.getInputId() == null, "seven-arg context defaults input id");
+		ActionContext sourced = new ActionContext(actor, weapon, MOD_COOLDOWN, move, values, 43L, snapshot, input);
+		check(sourced.getActor() == null && sourced.getWeapon() == null, "eight-arg nullable fields");
+		check(MOD_COOLDOWN.equals(sourced.getMoveId()) && sourced.getDefinition() == move
+				&& sourced.getValues() == values && sourced.getInstanceId() == 43L, "eight-arg getters");
+		check(sourced.getModifiers() == snapshot, "eight-arg keeps supplied snapshot");
+		check(input.equals(sourced.getInputId()), "eight-arg keeps source input");
+		ActionContext unsourced = new ActionContext(actor, weapon, MOD_COOLDOWN, move, values, 44L, snapshot, null);
+		check(unsourced.getInputId() == null, "eight-arg accepts null source input");
+		expectMissing("moveId", () -> {
+			new ActionContext(actor, weapon, null, move, values, 50L);
+		});
+		expectMissing("definition", () -> {
+			new ActionContext(actor, weapon, MOD_COOLDOWN, null, values, 51L);
+		});
+		expectMissing("values", () -> {
+			new ActionContext(actor, weapon, MOD_COOLDOWN, move, null, 52L);
+		});
+		expectMissing("modifiers", () -> {
+			new ActionContext(actor, weapon, MOD_COOLDOWN, move, values, 53L, null);
+		});
+	}
+
+	// 确认缺失的必填字段由构造器准确指出
+	private static void expectMissing(String field, Runnable construct) {
+		try {
+			construct.run();
+		} catch (NullPointerException expected) {
+			check(field.equals(expected.getMessage()), "wrong missing field: " + field);
+			return;
+		}
+		throw new AssertionError("accepted missing field: " + field);
+	}
+
 	private static FakeActor actor(int entityId) {
 		return new FakeActor(new UUID(entityId, 0L), entityId + 100, true, WEAPON, "level");
 	}
@@ -992,6 +1054,7 @@ public class ActionFlowTest {
 	private static class FakeActor implements ActionCore.ActorHandle {
 		private final UUID uuid;
 		private final int entityId;
+		@Getter
 		private final boolean player;
 		private final ResourceLocation attackerId;
 		private final Object levelKey;
@@ -1016,11 +1079,6 @@ public class ActionFlowTest {
 		@Override
 		public int entityId() {
 			return entityId;
-		}
-
-		@Override
-		public boolean isPlayer() {
-			return player;
 		}
 
 		@Override

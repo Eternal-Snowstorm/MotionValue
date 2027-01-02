@@ -3,6 +3,7 @@ package dev.celestiacraft.motion_value.api.rule;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import top.matcha.somatics.api.damage.DamageChannelEntry;
@@ -19,10 +20,15 @@ import java.util.Set;
 public class RiderDamageSpec {
 	private static final ResourceLocation DEFAULT_CHANNEL = ResourceLocation.fromNamespaceAndPath("somatics_core", "generic_physical");
 	private static final List<String> ALLOWED_FIELDS = List.of("amount", "channel", "damage_type", "element", "flags");
+	@Getter
 	private final float amount;
+	@Getter
 	private final ResourceLocation channel;
+	@Getter
 	private final @Nullable ResourceLocation damageType;
+	@Getter
 	private final @Nullable ResourceLocation element;
+	@Getter
 	private final Set<DamageFlag> flags;
 
 	// 保存已校验的追加伤害参数
@@ -80,28 +86,6 @@ public class RiderDamageSpec {
 			tag = fallbackDamageType != null ? fallbackDamageType : channel;
 		}
 		return new DamageChannelEntry(channel, amount, tag, element, flags);
-	}
-
-	public float getAmount() {
-		return amount;
-	}
-
-	public ResourceLocation getChannel() {
-		return channel;
-	}
-
-	@Nullable
-	public ResourceLocation getDamageType() {
-		return damageType;
-	}
-
-	@Nullable
-	public ResourceLocation getElement() {
-		return element;
-	}
-
-	public Set<DamageFlag> getFlags() {
-		return flags;
 	}
 
 	// 解析可选资源位置字段

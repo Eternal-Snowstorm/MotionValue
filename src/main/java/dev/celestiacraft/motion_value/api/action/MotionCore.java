@@ -1,5 +1,7 @@
 package dev.celestiacraft.motion_value.api.action;
 
+import lombok.AccessLevel;
+import lombok.Getter;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.LinkedHashMap;
@@ -12,12 +14,8 @@ class MotionCore {
 	private static final double EPSILON = 1.0E-6D;
 
 	private final Map<UUID, MotionState> states = new LinkedHashMap<>();
+	@Getter(AccessLevel.PACKAGE)
 	private MotionConfig defaultConfig = MotionConfig.defaults();
-
-	// 返回默认自由移动配置
-	MotionConfig getDefaultConfig() {
-		return defaultConfig;
-	}
 
 	// 替换默认自由移动配置
 	void setDefaultConfig(MotionConfig config) {

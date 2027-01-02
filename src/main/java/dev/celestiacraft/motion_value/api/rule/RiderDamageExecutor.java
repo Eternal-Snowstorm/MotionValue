@@ -104,7 +104,9 @@ public class RiderDamageExecutor {
 		int boxIndex = part == null ? -1 : part.getBoxIndex();
 		BodyPartEntity hitPart = part;
 		return TriggerRegistry.submit(context, () -> {
-			return DamageResolver.resolve(level, packet, target, hitPart, boxIndex);
+			return TriggerRegistry.settle(context, packet, () -> {
+				return DamageResolver.resolve(level, packet, target, hitPart, boxIndex);
+			});
 		});
 	}
 

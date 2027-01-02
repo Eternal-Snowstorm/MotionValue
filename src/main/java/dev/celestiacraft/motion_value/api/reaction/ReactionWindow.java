@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import dev.celestiacraft.motion_value.MotionValue;
 import dev.celestiacraft.motion_value.api.move.MoveJson;
 import dev.celestiacraft.motion_value.api.rule.Condition;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,15 +35,24 @@ public class ReactionWindow {
 		}
 	}
 
+	@Getter
 	private final int start;
+	@Getter
 	private final int end;
+	@Getter
 	private final int priority;
+	@Getter
 	private final ResourceLocation type;
+	@Getter
 	private final @Nullable Double angle;
+	@Getter
 	private final Condition condition;
+	@Getter
 	private final ConsumePolicy consume;
+	@Getter
 	private final @Nullable ReactionOutcome outcome;
-	private final boolean requireShield;
+	@Getter
+	private final boolean shieldRequired;
 	private final JsonObject arguments;
 
 	private ReactionWindow(Builder builder) {
@@ -54,7 +64,7 @@ public class ReactionWindow {
 		condition = builder.condition;
 		consume = builder.consume;
 		outcome = builder.outcome;
-		requireShield = builder.requireShield;
+		shieldRequired = builder.requireShield;
 		arguments = builder.arguments.deepCopy();
 	}
 
@@ -118,46 +128,8 @@ public class ReactionWindow {
 		ReactionHandlers.require(result.getType());
 		return result;
 	}
-	public int getStart() {
-		return start;
-	}
-
-	public int getEnd() {
-		return end;
-	}
-
 	public int getDuration() {
 		return end - start;
-	}
-
-	public int getPriority() {
-		return priority;
-	}
-
-	public ResourceLocation getType() {
-		return type;
-	}
-
-	@Nullable
-	public Double getAngle() {
-		return angle;
-	}
-
-	public Condition getCondition() {
-		return condition;
-	}
-
-	public ConsumePolicy getConsume() {
-		return consume;
-	}
-
-	@Nullable
-	public ReactionOutcome getOutcome() {
-		return outcome;
-	}
-
-	public boolean isShieldRequired() {
-		return requireShield;
 	}
 
 	public JsonObject getArguments() {

@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.attack;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import top.matcha.somatics.api.damage.AttackForm;
 
@@ -7,11 +8,17 @@ import java.util.Objects;
 import java.util.Set;
 
 public class DamageInput {
+	@Getter
 	private final SharpnessTier sharpness;
+	@Getter
 	private final AttackForm form;
+	@Getter
 	private final Set<ResourceLocation> traits;
+	@Getter
 	private final Set<ResourceLocation> weaknessTags;
+	@Getter
 	private final int threshold;
+	@Getter
 	private final double affinityBonus;
 
 	public DamageInput(SharpnessTier sharpness, AttackForm form, Set<ResourceLocation> traits) {
@@ -30,29 +37,5 @@ public class DamageInput {
 		}
 		this.threshold = threshold;
 		this.affinityBonus = affinityBonus;
-	}
-
-	public SharpnessTier getSharpness() {
-		return sharpness;
-	}
-
-	public AttackForm getForm() {
-		return form;
-	}
-
-	public Set<ResourceLocation> getTraits() {
-		return traits;
-	}
-
-	public Set<ResourceLocation> getWeaknessTags() {
-		return weaknessTags;
-	}
-
-	public int getThreshold() {
-		return threshold;
-	}
-
-	public double getAffinityBonus() {
-		return affinityBonus;
 	}
 }

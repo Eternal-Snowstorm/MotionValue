@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.skill;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -8,12 +9,19 @@ import java.util.Objects;
 import java.util.UUID;
 
 public class SkillAttributeModifier {
+	@Getter
 	private final ResourceLocation skillId;
+	@Getter
 	private final int index;
+	@Getter
 	private final Attribute attribute;
+	@Getter
 	private final AttributeModifier.Operation operation;
+	@Getter
 	private final double amount;
+	@Getter
 	private final UUID uuid;
+	@Getter
 	private final String name;
 
 	// 为技能条目分配确定性 UUID 并校验数值
@@ -32,33 +40,5 @@ public class SkillAttributeModifier {
 		this.index = index;
 		this.uuid = SkillUuids.attribute(skillId, index);
 		this.name = SkillUuids.attributeName(skillId, index);
-	}
-
-	public ResourceLocation getSkillId() {
-		return skillId;
-	}
-
-	public int getIndex() {
-		return index;
-	}
-
-	public Attribute getAttribute() {
-		return attribute;
-	}
-
-	public AttributeModifier.Operation getOperation() {
-		return operation;
-	}
-
-	public double getAmount() {
-		return amount;
-	}
-
-	public UUID getUuid() {
-		return uuid;
-	}
-
-	public String getName() {
-		return name;
 	}
 }

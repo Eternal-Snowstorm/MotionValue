@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.api.skill;
 
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
+import lombok.Getter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,9 +26,13 @@ public class SkillTargetSelector {
 		TARGET
 	}
 
+	@Getter
 	private final Kind kind;
+	@Getter
 	private final Anchor anchor;
+	@Getter
 	private final double radius;
+	@Getter
 	private final boolean includeCenter;
 
 	private SkillTargetSelector(Kind kind, Anchor anchor, double radius, boolean includeCenter) {
@@ -69,22 +74,6 @@ public class SkillTargetSelector {
 			throw new IllegalArgumentException("Skill target radius must be finite and non-negative");
 		}
 		return new SkillTargetSelector(Kind.RADIUS, anchor, radius, includeCenter);
-	}
-
-	public Kind getKind() {
-		return kind;
-	}
-
-	public Anchor getAnchor() {
-		return anchor;
-	}
-
-	public double getRadius() {
-		return radius;
-	}
-
-	public boolean isIncludeCenter() {
-		return includeCenter;
 	}
 
 	// 按选择器规则返回候选生物并应用调用方谓词

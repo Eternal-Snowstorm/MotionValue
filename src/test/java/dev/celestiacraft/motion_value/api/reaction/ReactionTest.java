@@ -3,13 +3,18 @@ package dev.celestiacraft.motion_value.api.reaction;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.celestiacraft.motion_value.api.action.ActionWindows;
+import dev.celestiacraft.motion_value.api.attack.AttackContext;
+import dev.celestiacraft.motion_value.api.attack.AttackSegmentHandle;
+import dev.celestiacraft.motion_value.api.attack.AttackSegmentRuntime;
 import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.move.MoveRegistry;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.api.rule.RuleValues;
 import dev.celestiacraft.motion_value.api.rule.TriggerRegistry;
+import dev.celestiacraft.motion_value.common.attack.IndirectSource;
 import dev.celestiacraft.motion_value.common.event.ReactionEvent;
 import dev.celestiacraft.motion_value.common.event.ReactionEvents;
+import lombok.Getter;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.SharedConstants;
@@ -28,6 +33,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.server.ServerLifecycleHooks;
+import top.matcha.somatics.api.damage.HitContext;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -35,6 +41,7 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class ReactionTest {
 	private static final ResourceLocation ATTACKER = id("attacker");
@@ -70,6 +77,7 @@ public class ReactionTest {
 		registerCustomHandler();
 		testMoveWindowLifecycle();
 		testPriorityConditionAndAngle();
+		testIndirectDirection();
 		testConsumePolicies();
 		testExternalActivationAndCleanup();
 		testClassificationAndOverride();
@@ -151,6 +159,31 @@ public class ReactionTest {
 		ActionWindows.update(actor, move, 6);
 		check(ActionWindows.active(actor).isEmpty() && !ReactionEvents.isListening(), "window ends at end tick");
 		ActionWindows.clear(actor);
+	}
+
+	// 校验移动后的发起者不能改变命中方向或覆盖锁定的负责人
+	private static void testIndirectDirection() throws Exception {
+		DummyLiving defender = actor(0.0D, 0.0D, 0.0D);
+		DummyLiving caster = actor(0.0D, 0.0D, -5.0D);
+		MoveDefinition move = move("[{\"start\":0,\"end\":10,\"reaction\":{\"type\":\"normal\",\"angle\":90}}]");
+		ActionWindows.update(defender, move, 0);
+		UUID owner = UUID.randomUUID();
+		AttackSegmentRuntime runtime = new AttackSegmentRuntime(UUID.randomUUID(), MOVE);
+		AttackSegmentHandle handle = runtime.beginNextSegment(0);
+		HitContext hit = new HitContext(Vec3.ZERO, new Vec3(0.0D, 0.0D, 1.0D), 1.0F, 0.0F);
+		AttackContext direct = new AttackContext(MOVE, handle, defender, null, hit);
+		AttackContext ranged = new AttackContext(MOVE, handle, defender, null, hit, owner);
+		AttackContext unowned = new AttackContext(MOVE, handle, defender, null, hit, null);
+		RuleContext melee = new RuleContext(caster, caster, defender, direct, 0, MODE_VALUES);
+		RuleContext projectile = new RuleContext(caster, caster, defender, ranged, 0, MODE_VALUES);
+		RuleContext area = new RuleContext(caster, caster, defender, unowned, 0, MODE_VALUES);
+		check(!direct.isOwnerLocked() && IndirectSource.responsible(melee) == null, "unowned direct actor");
+		check(owner.equals(IndirectSource.responsible(projectile)), "locked projectile owner");
+		check(unowned.isOwnerLocked() && IndirectSource.responsible(area) == null, "explicitly unowned area");
+		check(ReactionApi.react(melee, move) == TriggerRegistry.Reaction.NONE, "direct attack from behind");
+		check(ReactionApi.react(projectile, move) == TriggerRegistry.Reaction.BLOCKED, "incoming projectile in front");
+		runtime.endSegment(handle);
+		ActionWindows.clear(defender);
 	}
 
 	// 验证优先级条件角度与稳定顺序
@@ -508,6 +541,7 @@ public class ReactionTest {
 	private static class DummyLiving extends LivingEntity {
 		private Vec3 pos;
 		private Vec3 look;
+		@Getter
 		private boolean blocking;
 
 		DummyLiving() {
@@ -527,11 +561,6 @@ public class ReactionTest {
 		@Override
 		public Vec3 getLookAngle() {
 			return look;
-		}
-
-		@Override
-		public boolean isBlocking() {
-			return blocking;
 		}
 
 		@Override

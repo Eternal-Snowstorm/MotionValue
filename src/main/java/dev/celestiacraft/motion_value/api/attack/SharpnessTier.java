@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.attack;
 
+import lombok.Getter;
 public enum SharpnessTier {
 	RED(0, 0.5D, 0.25D),
 	ORANGE(1, 0.75D, 0.5D),
@@ -10,25 +11,16 @@ public enum SharpnessTier {
 	PURPLE(6, 1.39D, 1.25D),
 	NONE(-1, 1.0D, 1.0D);
 
+	@Getter
 	private final int tier;
+	@Getter
 	private final double physical;
+	@Getter
 	private final double elemental;
 
 	SharpnessTier(int tier, double physical, double elemental) {
 		this.tier = tier;
 		this.physical = physical;
 		this.elemental = elemental;
-	}
-
-	public int getTier() {
-		return tier;
-	}
-
-	public double getPhysical() {
-		return physical;
-	}
-
-	public double getElemental() {
-		return elemental;
 	}
 }

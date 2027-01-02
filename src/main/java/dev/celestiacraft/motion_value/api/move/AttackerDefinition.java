@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.api.move;
 
 import com.google.gson.JsonObject;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,18 +14,31 @@ public class AttackerDefinition {
 		WEAPON, MONSTER
 	}
 
+	@Getter
 	private final ResourceLocation id;
+	@Getter
 	private final Kind kind;
+	@Getter
 	private final float attack;
+	@Getter
 	private final float multiplier;
+	@Getter
 	private final float affinity;
+	@Getter
 	private final Map<ResourceLocation, Double> elements;
+	@Getter
 	private final Map<ResourceLocation, Double> accumulation;
+	@Getter
 	private final int maxSharpness;
+	@Getter
 	private final int initialSharpness;
+	@Getter
 	private final boolean ranged;
+	@Getter
 	private final Set<ResourceLocation> modes;
+	@Getter
 	private final @Nullable ResourceLocation defaultMode;
+	@Getter
 	private final Set<ResourceLocation> enhancements;
 
 	// id 对应武器物品或怪物类型，斩味只保存初始化参数
@@ -62,58 +76,5 @@ public class AttackerDefinition {
 		}
 		defaultMode = declaredMode;
 		enhancements = MoveJson.ids(data, "enhancements");
-	}
-
-	public ResourceLocation getId() {
-		return id;
-	}
-
-	public Kind getKind() {
-		return kind;
-	}
-
-	public float getAttack() {
-		return attack;
-	}
-
-	public float getMultiplier() {
-		return multiplier;
-	}
-
-	public float getAffinity() {
-		return affinity;
-	}
-
-	public Map<ResourceLocation, Double> getElements() {
-		return elements;
-	}
-
-	public Map<ResourceLocation, Double> getAccumulation() {
-		return accumulation;
-	}
-
-	public int getMaxSharpness() {
-		return maxSharpness;
-	}
-
-	public int getInitialSharpness() {
-		return initialSharpness;
-	}
-
-	public boolean isRanged() {
-		return ranged;
-	}
-
-	public Set<ResourceLocation> getModes() {
-		return modes;
-	}
-
-	@Nullable
-	public ResourceLocation getDefaultMode() {
-		return defaultMode;
-	}
-
-	public Set<ResourceLocation> getEnhancements() {
-		return enhancements;
 	}
 }

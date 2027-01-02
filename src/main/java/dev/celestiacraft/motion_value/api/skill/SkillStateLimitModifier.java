@@ -1,17 +1,25 @@
 package dev.celestiacraft.motion_value.api.skill;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import top.matcha.somatics.api.modifier.ModifierOperation;
 
 import java.util.Objects;
 
 public class SkillStateLimitModifier {
+	@Getter
 	private final ResourceLocation skillId;
+	@Getter
 	private final int index;
+	@Getter
 	private final ResourceLocation valueId;
+	@Getter
 	private final ModifierOperation operation;
+	@Getter
 	private final double value;
+	@Getter
 	private final int priority;
+	@Getter
 	private final ResourceLocation sourceId;
 
 	// 为技能条目分配确定来源标识并校验上限数值
@@ -30,33 +38,5 @@ public class SkillStateLimitModifier {
 		this.priority = priority;
 		this.index = index;
 		this.sourceId = SkillUuids.stateLimitSource(skillId, index);
-	}
-
-	public ResourceLocation getSkillId() {
-		return skillId;
-	}
-
-	public int getIndex() {
-		return index;
-	}
-
-	public ResourceLocation getValueId() {
-		return valueId;
-	}
-
-	public ModifierOperation getOperation() {
-		return operation;
-	}
-
-	public double getValue() {
-		return value;
-	}
-
-	public int getPriority() {
-		return priority;
-	}
-
-	public ResourceLocation getSourceId() {
-		return sourceId;
 	}
 }

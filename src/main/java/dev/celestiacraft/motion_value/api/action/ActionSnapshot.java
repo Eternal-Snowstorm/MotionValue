@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.action;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -10,23 +11,41 @@ public class ActionSnapshot {
 	public static final ActionSnapshot NONE = new ActionSnapshot(false, -1, null, null, 0L, 0, 0, 0,
 			ActionPhase.IDLE, null, 0, 0, 0, false, false, null, null, false);
 
+	@Getter
 	private final boolean active;
+	@Getter
 	private final int entityId;
+	@Getter
 	private final @Nullable UUID actorId;
+	@Getter
 	private final @Nullable ResourceLocation moveId;
+	@Getter
 	private final long instanceId;
+	@Getter
 	private final int tick;
+	@Getter
 	private final int duration;
+	@Getter
 	private final int hitStopRemaining;
+	@Getter
 	private final ActionPhase phase;
+	@Getter
 	private final @Nullable ResourceLocation mode;
+	@Getter
 	private final int chargeLevel;
+	@Getter
 	private final int chargeTicks;
+	@Getter
 	private final int chargeMax;
+	@Getter
 	private final boolean charging;
+	@Getter
 	private final boolean channeling;
+	@Getter
 	private final @Nullable ResourceLocation bufferedInput;
+	@Getter
 	private final @Nullable ResourceLocation pendingMove;
+	@Getter
 	private final boolean aiming;
 
 	// 保存只读的动作实例字段
@@ -75,82 +94,5 @@ public class ActionSnapshot {
 	public static ActionSnapshot idle(int entityId, @Nullable UUID actorId) {
 		return new ActionSnapshot(false, entityId, actorId, null, 0L, 0, 0, 0, ActionPhase.IDLE,
 				null, 0, 0, 0, false, false, null, null, false);
-	}
-
-	public boolean isActive() {
-		return active;
-	}
-
-	public int getEntityId() {
-		return entityId;
-	}
-
-	@Nullable
-	public UUID getActorId() {
-		return actorId;
-	}
-
-	@Nullable
-	public ResourceLocation getMoveId() {
-		return moveId;
-	}
-
-	public long getInstanceId() {
-		return instanceId;
-	}
-
-	public int getTick() {
-		return tick;
-	}
-
-	public int getDuration() {
-		return duration;
-	}
-
-	public int getHitStopRemaining() {
-		return hitStopRemaining;
-	}
-
-	public ActionPhase getPhase() {
-		return phase;
-	}
-
-	@Nullable
-	public ResourceLocation getMode() {
-		return mode;
-	}
-
-	public int getChargeLevel() {
-		return chargeLevel;
-	}
-
-	public int getChargeTicks() {
-		return chargeTicks;
-	}
-
-	public int getChargeMax() {
-		return chargeMax;
-	}
-
-	public boolean isCharging() {
-		return charging;
-	}
-
-	public boolean isChanneling() {
-		return channeling;
-	}
-
-	@Nullable
-	public ResourceLocation getBufferedInput() {
-		return bufferedInput;
-	}
-
-	@Nullable
-	public ResourceLocation getPendingMove() {
-		return pendingMove;
-	}
-
-	public boolean isAiming() {
-		return aiming;
 	}
 }

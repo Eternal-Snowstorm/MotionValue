@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.api.rule;
 
 import dev.celestiacraft.motion_value.api.attack.AttackContext;
+import lombok.Getter;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,11 +11,17 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 public class RuleContext {
+	@Getter
 	private final @Nullable LivingEntity caster;
+	@Getter
 	private final @Nullable Entity source;
+	@Getter
 	private final @Nullable LivingEntity target;
+	@Getter
 	private final @Nullable AttackContext attack;
+	@Getter
 	private final int skillLevel;
+	@Getter
 	private final RuleValues values;
 
 	// 来源可为投射物，效果目标可与原攻击目标不同
@@ -29,34 +36,6 @@ public class RuleContext {
 		this.attack = attack;
 		this.skillLevel = skillLevel;
 		this.values = Objects.requireNonNull(values, "values");
-	}
-
-	@Nullable
-	public LivingEntity getCaster() {
-		return caster;
-	}
-
-	@Nullable
-	public Entity getSource() {
-		return source;
-	}
-
-	@Nullable
-	public LivingEntity getTarget() {
-		return target;
-	}
-
-	@Nullable
-	public AttackContext getAttack() {
-		return attack;
-	}
-
-	public int getSkillLevel() {
-		return skillLevel;
-	}
-
-	public RuleValues getValues() {
-		return values;
 	}
 
 	// 条件和触发入口共用逻辑端校验，不在子节点逐次查询

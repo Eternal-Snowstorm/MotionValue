@@ -3,6 +3,7 @@ package dev.celestiacraft.motion_value.api.attack;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import lombok.Getter;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -11,11 +12,17 @@ import java.util.Locale;
 import java.util.Objects;
 
 public class HitVolume {
+	@Getter
 	private final HitShapeType shape;
+	@Getter
 	private final double radius;
+	@Getter
 	private final Vec3 size;
+	@Getter
 	private final Vec3 end;
+	@Getter
 	private final Vec3 offset;
+	@Getter
 	private final List<HitKeyframe> keyframes;
 
 	// 保存单个判定体积的形状、初始偏移与关键帧
@@ -101,30 +108,6 @@ public class HitVolume {
 			result.add(fromJson(volume));
 		}
 		return List.copyOf(result);
-	}
-
-	public HitShapeType getShape() {
-		return shape;
-	}
-
-	public double getRadius() {
-		return radius;
-	}
-
-	public Vec3 getSize() {
-		return size;
-	}
-
-	public Vec3 getEnd() {
-		return end;
-	}
-
-	public Vec3 getOffset() {
-		return offset;
-	}
-
-	public List<HitKeyframe> getKeyframes() {
-		return keyframes;
 	}
 
 	// 按当前 tick 线性插值局部偏移

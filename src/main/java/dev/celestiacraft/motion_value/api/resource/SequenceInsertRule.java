@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
@@ -10,12 +11,19 @@ public interface SequenceInsertRule {
 	boolean test(Context context);
 
 	class Context {
+		@Getter
 		private final WeaponResourceContext context;
+		@Getter
 		private final ResourceLocation resourceId;
+		@Getter
 		private final ResourceLocation noteId;
+		@Getter
 		private final List<ResourceLocation> sequence;
+		@Getter
 		private final List<ResourceLocation> matchedMelodies;
+		@Getter
 		private final List<ResourceLocation> activeMelodies;
+		@Getter
 		private final SequenceDefinition.PerformanceMode mode;
 
 		public Context(WeaponResourceContext context, ResourceLocation resourceId, ResourceLocation noteId,
@@ -28,34 +36,6 @@ public interface SequenceInsertRule {
 			this.matchedMelodies = List.copyOf(matchedMelodies);
 			this.activeMelodies = List.copyOf(activeMelodies);
 			this.mode = Objects.requireNonNull(mode, "mode");
-		}
-
-		public WeaponResourceContext getContext() {
-			return context;
-		}
-
-		public ResourceLocation getResourceId() {
-			return resourceId;
-		}
-
-		public ResourceLocation getNoteId() {
-			return noteId;
-		}
-
-		public List<ResourceLocation> getSequence() {
-			return sequence;
-		}
-
-		public List<ResourceLocation> getMatchedMelodies() {
-			return matchedMelodies;
-		}
-
-		public List<ResourceLocation> getActiveMelodies() {
-			return activeMelodies;
-		}
-
-		public SequenceDefinition.PerformanceMode getMode() {
-			return mode;
 		}
 	}
 }

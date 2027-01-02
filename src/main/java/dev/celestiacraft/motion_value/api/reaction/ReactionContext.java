@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
 import dev.celestiacraft.motion_value.common.event.ReactionEvents;
+import lombok.Getter;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,12 +12,19 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class ReactionContext {
+	@Getter
 	private final RuleContext rule;
+	@Getter
 	private final @Nullable MoveDefinition move;
+	@Getter
 	private final LivingEntity actor;
+	@Getter
 	private final ReactionWindow window;
+	@Getter
 	private final @Nullable Entity source;
+	@Getter
 	private final @Nullable Vec3 sourcePosition;
+	@Getter
 	private final @Nullable DamageSource damageSource;
 
 	// 固定本次反应求值的规则与来源快照
@@ -29,38 +37,6 @@ public class ReactionContext {
 		this.source = source;
 		this.sourcePosition = sourcePosition;
 		this.damageSource = damageSource;
-	}
-
-	public RuleContext getRule() {
-		return rule;
-	}
-
-	@Nullable
-	public MoveDefinition getMove() {
-		return move;
-	}
-
-	public LivingEntity getActor() {
-		return actor;
-	}
-
-	public ReactionWindow getWindow() {
-		return window;
-	}
-
-	@Nullable
-	public Entity getSource() {
-		return source;
-	}
-
-	@Nullable
-	public Vec3 getSourcePosition() {
-		return sourcePosition;
-	}
-
-	@Nullable
-	public DamageSource getDamageSource() {
-		return damageSource;
 	}
 
 	public JsonObject getArguments() {

@@ -1,6 +1,8 @@
 package dev.celestiacraft.motion_value.api.resource;
 
 import dev.celestiacraft.motion_value.api.hunting.HuntingModeApi;
+import lombok.AccessLevel;
+import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -22,12 +24,14 @@ import java.util.function.Consumer;
 class ResourceSession {
 	private static final int TAG_VERSION = 1;
 
+	@Getter(AccessLevel.PACKAGE)
 	private final WeaponResourceProfile profile;
 	private final @Nullable Player player;
 	private @Nullable ItemStack weapon;
 	private final Consumer<WeaponResourceEvents.WeaponResourceEvent> publisher;
 	private final Runnable syncAction;
 	private final boolean writable;
+	@Getter(AccessLevel.PACKAGE)
 	private volatile boolean detached;
 	private long currentTick;
 	private final Map<ResourceLocation, Slot> slots = new LinkedHashMap<>();
@@ -60,10 +64,6 @@ class ResourceSession {
 		return session;
 	}
 
-	WeaponResourceProfile getProfile() {
-		return profile;
-	}
-
 	List<ResourceLocation> getResourceIds() {
 		return List.copyOf(slots.keySet());
 	}
@@ -88,10 +88,6 @@ class ResourceSession {
 				}
 			}
 		}
-	}
-
-	boolean isDetached() {
-		return detached;
 	}
 
 	boolean isWritable() {

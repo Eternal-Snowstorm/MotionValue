@@ -1,6 +1,7 @@
 package dev.celestiacraft.motion_value.api.enhancement;
 
 import dev.celestiacraft.motion_value.api.rule.Condition;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Objects;
@@ -17,9 +18,13 @@ public class FlagEnhancementDefinition extends EnhancementDefinition {
 		KEEP_LIT
 	}
 
+	@Getter
 	private final int durationTicks;
+	@Getter
 	private final int maxDurationTicks;
+	@Getter
 	private final RefreshPolicy refreshPolicy;
+	@Getter
 	private final ExpireBehavior expireBehavior;
 
 	// 保存布尔标记的时长、刷新与到期规则
@@ -34,22 +39,6 @@ public class FlagEnhancementDefinition extends EnhancementDefinition {
 
 	public static Builder builder(ResourceLocation id) {
 		return new Builder(id);
-	}
-
-	public int getDurationTicks() {
-		return durationTicks;
-	}
-
-	public int getMaxDurationTicks() {
-		return maxDurationTicks;
-	}
-
-	public RefreshPolicy getRefreshPolicy() {
-		return refreshPolicy;
-	}
-
-	public ExpireBehavior getExpireBehavior() {
-		return expireBehavior;
 	}
 
 	@Override

@@ -120,6 +120,13 @@
 - 判定时机: 攻击命中检测在服务端所有实体 tick 完成后的固定阶段执行, 读取 Somatics-Core 在受击方 tick 末尾刷新的最新部位碰撞箱. 每个活动段按上一采样姿态到当前姿态构造一次扫掠查询, 先以攻击者周围 AABB/距离平方粗筛候选, 再对存活且可受击候选做精确部位判定; 按确定顺序处理并与 tick 缓存共用同一调度. 姿态发生传送等不连续时丢弃上一采样姿态, 仅判定当前姿态, 不更换段实例.
 - 运行时接口(2026-12-27 确认): 核心已实现于 dev.celestiacraft.motion_value.api.attack 的 AttackSegmentRuntime(每次攻击招式实例一个)与 AttackSegmentHandle. 提供 beginNextSegment(segmentIndex), endSegment(handle), isActive(handle), isTargetBlocked(handle, targetId), isTargetResolved(handle, targetId), markTargetBlocked(handle, targetId), markTargetResolved(handle, targetId), getBlockedTargets(handle), getResolvedTargets(handle), getSegmentToken(handle), getActiveSegment() 与上下文 getter; 攻击者与目标使用 UUID, 招式实例为 Object 透传. 新段顶替旧段后旧句柄失效, 过期句柄查询返回未命中/空集合, 写操作抛 IllegalStateException; 格挡结算层在格挡成功时回调 markTargetBlocked.
 
+## 投射物与滞留体
+
+- 服务端按世界维护运行中的投射物与滞留体。客户端只读位置、类型、年龄、寿命和归属快照，具体模型与粒子由使用方接入。客户端不能通过快照修改弹道、目标或伤害。
+- 创建时确定施放者、负责人及招式变体。玩家必须持有当前狩猎武器，怪物按已注册的实体类型匹配招式。发射动作结束后仍可命中。来源移除、跨维度或世界卸载时清理，明确无主的来源不补认负责人。
+- 投射物按弹道与方块和实体的接触先后顺序判定。直接碰撞、爆炸、滞留体的每个独立批次分别创建攻击段。每段同宿主只选一个部位。防御方向使用弹道上一步位置或当批范围中心。
+- 滞留体允许固定中心或跟随施放者。生成规则可选命中点、目标中心或施放者中心。延时、间隔、寿命和使用的伤害段由定义指定。
+
 ## 命中反馈显示（2026-12-28 裁定）
 
 - 归属: 结算最终伤害后在发起伤害的玩家屏幕上显示伤害数值, 是否暴击与是否击中弱点的功能, 表现与发包归 MotionValue; 最终伤害与命中时肉质快照由 Somatics-Core 受击结算提供. Somatics-Core 不参与暴击/弱点判定, 不逐玩家定向发包, 不负责 HUD/浮动数字渲染.

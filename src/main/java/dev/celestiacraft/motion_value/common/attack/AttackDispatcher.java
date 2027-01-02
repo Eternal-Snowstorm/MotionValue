@@ -329,7 +329,7 @@ public class AttackDispatcher {
 		return chosen.get();
 	}
 
-	private static List<LivingEntity> findTargets(LivingEntity actor, AABB bounds, long gameTime,
+	static List<LivingEntity> findTargets(LivingEntity actor, AABB bounds, long gameTime,
 			AttackSettings current) {
 		Level level = actor.level();
 		List<LivingEntity> result = new ArrayList<>();
@@ -399,7 +399,7 @@ public class AttackDispatcher {
 		return null;
 	}
 
-	private static boolean acceptsHost(LivingEntity actor, LivingEntity host, AttackSettings current) {
+	static boolean acceptsHost(LivingEntity actor, LivingEntity host, AttackSettings current) {
 		if (host == actor || actor.getUUID().equals(host.getUUID())) {
 			return false;
 		}

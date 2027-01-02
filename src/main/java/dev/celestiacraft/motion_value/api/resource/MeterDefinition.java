@@ -1,10 +1,14 @@
 package dev.celestiacraft.motion_value.api.resource;
 
+import lombok.Getter;
 import java.util.Arrays;
 
 public class MeterDefinition {
+	@Getter
 	private final int min;
+	@Getter
 	private final int max;
+	@Getter
 	private final int initial;
 	private final int[] thresholds;
 
@@ -17,18 +21,6 @@ public class MeterDefinition {
 
 	public static Builder builder(int min, int max) {
 		return new Builder(min, max);
-	}
-
-	public int getMin() {
-		return min;
-	}
-
-	public int getMax() {
-		return max;
-	}
-
-	public int getInitial() {
-		return initial;
 	}
 
 	public int[] getThresholds() {

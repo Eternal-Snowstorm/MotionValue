@@ -3,6 +3,7 @@ package dev.celestiacraft.motion_value.api.skill;
 import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
 import dev.celestiacraft.motion_value.api.rule.Rule;
 import dev.celestiacraft.motion_value.api.rule.TriggerRegistry;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -17,16 +18,23 @@ import java.util.Map;
 import java.util.Objects;
 
 public class SkillDefinition {
+	@Getter
 	private final ResourceLocation id;
+	@Getter
 	private final int maxLevel;
+	@Getter
 	private final List<Integer> thresholds;
 	private final Map<Integer, List<ModifierEntry>> modifiersByLevel;
 	private final Map<Integer, List<SkillAttributeModifier>> attributesByLevel;
 	private final Map<Integer, List<SkillStateLimitModifier>> stateLimitsByLevel;
 	private final Map<Integer, List<Rule>> rulesByLevel;
+	@Getter
 	private final int cooldownTicks;
+	@Getter
 	private final int internalCooldownTicks;
+	@Getter
 	private final int durationTicks;
+	@Getter
 	private final int maxStacks;
 
 	private SkillDefinition(Builder builder) {
@@ -61,18 +69,6 @@ public class SkillDefinition {
 
 	public static Builder builder(ResourceLocation id, int maxLevel) {
 		return new Builder(id, maxLevel);
-	}
-
-	public ResourceLocation getId() {
-		return id;
-	}
-
-	public int getMaxLevel() {
-		return maxLevel;
-	}
-
-	public List<Integer> getThresholds() {
-		return thresholds;
 	}
 
 	// 读取指定等级的技能点阈值
@@ -110,22 +106,6 @@ public class SkillDefinition {
 
 	public List<Rule> getRules(int level) {
 		return levelValues(rulesByLevel, level);
-	}
-
-	public int getCooldownTicks() {
-		return cooldownTicks;
-	}
-
-	public int getInternalCooldownTicks() {
-		return internalCooldownTicks;
-	}
-
-	public int getDurationTicks() {
-		return durationTicks;
-	}
-
-	public int getMaxStacks() {
-		return maxStacks;
 	}
 
 	private void requireActiveLevel(int level) {

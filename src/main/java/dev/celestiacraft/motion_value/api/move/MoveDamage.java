@@ -2,6 +2,7 @@ package dev.celestiacraft.motion_value.api.move;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import top.matcha.somatics.api.damage.DamageChannelEntry;
 import top.matcha.somatics.api.damage.DamageFlag;
@@ -15,14 +16,19 @@ import java.util.Map;
 import java.util.Set;
 
 public class MoveDamage {
+	@Getter
 	private final float motionValue;
+	@Getter
 	private final float elementModifier;
+	@Getter
 	private final float statusModifier;
+	@Getter
 	private final Map<ResourceLocation, Double> accumulation;
 	private final boolean critical;
 	private final boolean sharpness;
 	private final boolean mindsEye;
-	private final List<DamageChannelEntry> channels;
+	@Getter
+	private final List<DamageChannelEntry> channelTemplates;
 
 	MoveDamage(JsonObject data) {
 		MoveJson.fields(data, "motion_value", "element_modifier", "status_modifier", "accumulation",
@@ -46,7 +52,7 @@ public class MoveDamage {
 		if (entries.isEmpty()) {
 			throw new IllegalArgumentException("Missing damage channels");
 		}
-		channels = List.copyOf(entries);
+		channelTemplates = List.copyOf(entries);
 	}
 
 	// 复用 SC 的通道注册与互斥标志校验，普通通道留待计算
@@ -64,22 +70,6 @@ public class MoveDamage {
 				MoveJson.id(data, "damage_type"), MoveJson.optionalId(data, "element"), flags);
 	}
 
-	public float getMotionValue() {
-		return motionValue;
-	}
-
-	public float getElementModifier() {
-		return elementModifier;
-	}
-
-	public float getStatusModifier() {
-		return statusModifier;
-	}
-
-	public Map<ResourceLocation, Double> getAccumulation() {
-		return accumulation;
-	}
-
 	public boolean canCrit() {
 		return critical;
 	}
@@ -92,7 +82,4 @@ public class MoveDamage {
 		return mindsEye;
 	}
 
-	public List<DamageChannelEntry> getChannelTemplates() {
-		return channels;
-	}
 }

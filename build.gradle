@@ -80,6 +80,12 @@ dependencies {
 
 	implementation fg.deobf('top.matcha:somatics_core:1.0.0')
 	implementation fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+
+	compileOnly 'org.projectlombok:lombok:1.18.36'
+	annotationProcessor 'org.projectlombok:lombok:1.18.36'
+
+	testCompileOnly 'org.projectlombok:lombok:1.18.36'
+	testAnnotationProcessor 'org.projectlombok:lombok:1.18.36'
 }
 
 tasks.matching { it.name in ['runClient', 'runServer', 'runGameTestServer', 'runData'] }.configureEach {

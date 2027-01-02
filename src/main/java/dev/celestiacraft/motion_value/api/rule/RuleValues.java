@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.rule;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -8,7 +9,9 @@ import java.util.Map;
 public class RuleValues {
 	public static final RuleValues EMPTY = new RuleValues(null, 0, Map.of(), Map.of(), Map.of());
 
+	@Getter
 	private final @Nullable ResourceLocation mode;
+	@Getter
 	private final int chargeLevel;
 	private final Map<ResourceLocation, Double> resources;
 	private final Map<ResourceLocation, Integer> enhancements;
@@ -30,15 +33,6 @@ public class RuleValues {
 				throw new IllegalArgumentException("Resource value must be finite");
 			}
 		}
-	}
-
-	@Nullable
-	public ResourceLocation getMode() {
-		return mode;
-	}
-
-	public int getChargeLevel() {
-		return chargeLevel;
 	}
 
 	@Nullable

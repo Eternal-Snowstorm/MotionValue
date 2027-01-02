@@ -1,20 +1,19 @@
 package dev.celestiacraft.motion_value.api.hunting;
 
+import lombok.AccessLevel;
+import lombok.Getter;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 class HuntingSession<T> {
 	private T weapon;
+	@Getter(AccessLevel.PACKAGE)
 	private boolean active;
 	private boolean requesting;
 	private boolean dirty = true;
 
 	T weapon() {
 		return weapon;
-	}
-
-	boolean isActive() {
-		return active;
 	}
 
 	// 栈身份决定上下文，同物品的新栈也要清除旧资源

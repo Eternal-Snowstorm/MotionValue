@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.weapon;
 
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -48,7 +49,9 @@ public class WeaponTraitRegistry {
 	}
 
 	public static class Key<T> {
+		@Getter
 		private final ResourceLocation id;
+		@Getter
 		private final Class<T> type;
 		private final T defaultValue;
 		private final Predicate<T> validator;
@@ -66,14 +69,6 @@ public class WeaponTraitRegistry {
 				throw new IllegalArgumentException("Invalid weapon trait value for " + id);
 			}
 			return value;
-		}
-
-		public ResourceLocation getId() {
-			return id;
-		}
-
-		public Class<T> getType() {
-			return type;
 		}
 	}
 }

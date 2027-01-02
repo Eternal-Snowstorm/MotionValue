@@ -4,6 +4,7 @@ import dev.celestiacraft.motion_value.api.move.MoveDefinition;
 import dev.celestiacraft.motion_value.api.reaction.ReactionHandlers;
 import dev.celestiacraft.motion_value.api.reaction.ReactionWindow;
 import dev.celestiacraft.motion_value.common.event.ReactionEvents;
+import lombok.Getter;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
@@ -299,9 +300,13 @@ public class ActionWindows {
 	}
 
 	public static class ActiveWindow {
+		@Getter
 		private final long activationId;
+		@Getter
 		private final long activationOrder;
+		@Getter
 		private final ReactionWindow window;
+		@Getter
 		private final boolean external;
 
 		private ActiveWindow(long activationId, long activationOrder, ReactionWindow window, boolean external) {
@@ -309,22 +314,6 @@ public class ActionWindows {
 			this.activationOrder = activationOrder;
 			this.window = window;
 			this.external = external;
-		}
-
-		public long getActivationId() {
-			return activationId;
-		}
-
-		public long getActivationOrder() {
-			return activationOrder;
-		}
-
-		public ReactionWindow getWindow() {
-			return window;
-		}
-
-		public boolean isExternal() {
-			return external;
 		}
 	}
 

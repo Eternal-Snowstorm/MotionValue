@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.hunting;
 
+import lombok.Getter;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.Cancelable;
@@ -31,28 +32,22 @@ public abstract class HuntingModeEvent extends PlayerEvent {
 	}
 
 	public static class Failed extends HuntingModeEvent {
+		@Getter
 		private final Failure reason;
 
 		public Failed(ServerPlayer player, Failure reason) {
 			super(player);
 			this.reason = reason;
 		}
-
-		public Failure getReason() {
-			return reason;
-		}
 	}
 
 	public static class Deactivated extends HuntingModeEvent {
+		@Getter
 		private final Exit reason;
 
 		public Deactivated(ServerPlayer player, Exit reason) {
 			super(player);
 			this.reason = reason;
-		}
-
-		public Exit getReason() {
-			return reason;
 		}
 	}
 }

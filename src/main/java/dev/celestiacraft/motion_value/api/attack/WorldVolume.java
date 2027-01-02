@@ -1,16 +1,23 @@
 package dev.celestiacraft.motion_value.api.attack;
 
+import lombok.Getter;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Objects;
 
 public class WorldVolume {
+	@Getter
 	private final HitShapeType type;
+	@Getter
 	private final Vec3 center;
+	@Getter
 	private final Vec3 a;
+	@Getter
 	private final Vec3 b;
+	@Getter
 	private final double radius;
+	@Getter
 	private final Vec3 halfExtents;
 
 	private WorldVolume(HitShapeType type, Vec3 center, Vec3 a, Vec3 b, double radius, Vec3 halfExtents) {
@@ -55,30 +62,6 @@ public class WorldVolume {
 			throw new IllegalArgumentException("Capsule radius must be positive");
 		}
 		return new WorldVolume(HitShapeType.CAPSULE, a.add(b).scale(0.5D), a, b, radius, null);
-	}
-
-	public HitShapeType getType() {
-		return type;
-	}
-
-	public Vec3 getCenter() {
-		return center;
-	}
-
-	public Vec3 getA() {
-		return a;
-	}
-
-	public Vec3 getB() {
-		return b;
-	}
-
-	public double getRadius() {
-		return radius;
-	}
-
-	public Vec3 getHalfExtents() {
-		return halfExtents;
 	}
 
 	// 返回能包围本形状的轴对齐包围盒

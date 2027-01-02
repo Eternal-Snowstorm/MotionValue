@@ -2,6 +2,7 @@ package dev.celestiacraft.motion_value.api.event;
 
 import dev.celestiacraft.motion_value.api.modifier.ModifierEntry;
 import dev.celestiacraft.motion_value.api.rule.RuleContext;
+import lombok.Getter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.Cancelable;
 import net.minecraftforge.eventbus.api.Event;
@@ -15,9 +16,13 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
 public class RuleEvent extends Event {
+	@Getter
 	private final ResourceLocation trigger;
+	@Getter
 	private RuleContext context;
+	@Getter
 	private final @Nullable DamagePacket packet;
+	@Getter
 	private final @Nullable HitReceipt receipt;
 
 	public RuleEvent(ResourceLocation trigger, RuleContext context) {
@@ -48,14 +53,6 @@ public class RuleEvent extends Event {
 		return new RuleEvent(stage.getId(), context, Objects.requireNonNull(packet), Objects.requireNonNull(receipt));
 	}
 
-	public ResourceLocation getTrigger() {
-		return trigger;
-	}
-
-	public RuleContext getContext() {
-		return context;
-	}
-
 	// 同步执行技能规则，保留本次事件的取消、回执和修正列表
 	public boolean withSkillLevel(int level, BooleanSupplier action) {
 		RuleContext previous = context;
@@ -68,19 +65,11 @@ public class RuleEvent extends Event {
 		}
 	}
 
-	@Nullable
-	public DamagePacket getPacket() {
-		return packet;
-	}
-
-	@Nullable
-	public HitReceipt getReceipt() {
-		return receipt;
-	}
-
 	@Cancelable
 	public static class SpecialSuccess extends RuleEvent {
+		@Getter
 		private final @Nullable ResourceLocation reactionType;
+		@Getter
 		private boolean consumed;
 
 		// 特殊判定成功后可改写本次来袭攻击是否被承接
@@ -92,15 +81,6 @@ public class RuleEvent extends Event {
 			super(CombatStage.SPECIAL_SUCCESS.getId(), context);
 			this.reactionType = reactionType;
 			this.consumed = consumed;
-		}
-
-		@Nullable
-		public ResourceLocation getReactionType() {
-			return reactionType;
-		}
-
-		public boolean isConsumed() {
-			return consumed;
 		}
 
 		public void setConsumed(boolean consumed) {

@@ -1,5 +1,6 @@
 package dev.celestiacraft.motion_value.api.attack;
 
+import lombok.Getter;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -255,20 +256,14 @@ public class HitGeometry {
 	}
 
 	public static class LineMinimum {
+		@Getter
 		private final double param;
+		@Getter
 		private final double distanceSq;
 
 		public LineMinimum(double param, double distanceSq) {
 			this.param = param;
 			this.distanceSq = distanceSq;
-		}
-
-		public double getParam() {
-			return param;
-		}
-
-		public double getDistanceSq() {
-			return distanceSq;
 		}
 	}
 }
