@@ -23,6 +23,7 @@ public class FeedbackConfig {
 		HIDE_ZERO = builder.define("hideZero", false);
 		MERGE = builder.define("merge", false);
 		builder.pop();
+		CameraConfig.define(builder);
 		SPEC = builder.build();
 	}
 

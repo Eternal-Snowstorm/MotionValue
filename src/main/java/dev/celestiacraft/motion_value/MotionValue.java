@@ -7,6 +7,7 @@ import dev.celestiacraft.motion_value.api.skill.SkillTriggers;
 import dev.celestiacraft.motion_value.client.FeedbackConfig;
 import dev.celestiacraft.motion_value.common.attack.DeflectionPhaseHandler;
 import dev.celestiacraft.motion_value.common.curios.HuntingWeaponSlot;
+import dev.celestiacraft.motion_value.common.network.CameraNetwork;
 import dev.celestiacraft.motion_value.common.network.FeedbackNetwork;
 import dev.celestiacraft.motion_value.common.network.HuntingNetwork;
 import dev.celestiacraft.motion_value.common.network.WorldSourceNetwork;
@@ -44,6 +45,7 @@ public class MotionValue {
 			HuntingNetwork.register();
 			WorldSourceNetwork.register();
 			FeedbackNetwork.register();
+			CameraNetwork.register();
 		});
 	}
 

@@ -43,6 +43,10 @@ public class MoveDefinition {
 	private final TriggerRegistry triggers;
 	@Getter
 	private final Map<String, ResourceLocation> presentation;
+	@Getter
+	private final double cameraStrength;
+	@Getter
+	private final Set<ResourceLocation> cameraTags;
 	private final JsonObject extension;
 	private final List<Variant> variants;
 	private final List<ResourceLocation> branchTargets;
@@ -50,7 +54,8 @@ public class MoveDefinition {
 	// 重载时编译全部分支，执行时只选择已校验的定义
 	MoveDefinition(ResourceLocation id, AttackerDefinition attacker, JsonObject data) {
 		MoveJson.fields(data, "attacker", "type", "mode", "target_mode", "enhancements", "costs", "cooldown",
-				"action", "segments", "rules", "presentation", "extension", "variants");
+				"action", "segments", "rules", "presentation", "extension", "variants", "camera_strength",
+				"camera_tags");
 		this.id = id;
 		this.attacker = attacker;
 		type = MoveJson.id(data, "type");
@@ -72,6 +77,9 @@ public class MoveDefinition {
 		}
 		segments = List.copyOf(hits);
 		presentation = presentation(MoveJson.optionalObject(data, "presentation"));
+		cameraStrength = data.has("camera_strength")
+				? MoveJson.number(data.get("camera_strength"), "camera_strength") : 1.0D;
+		cameraTags = MoveJson.ids(data, "camera_tags");
 		extension = MoveJson.optionalObject(data, "extension").deepCopy();
 		Set<ResourceLocation> targets = new TreeSet<>();
 		for (MoveAction.Branch branch : action.getBranches()) {
@@ -83,7 +91,8 @@ public class MoveDefinition {
 			MoveJson.fields(variant, "when", "override");
 			Condition condition = parser.condition(variant.get("when"));
 			JsonObject changes = MoveJson.object(variant.get("override"), "override");
-			MoveJson.fields(changes, "costs", "cooldown", "action", "segments", "target_mode", "presentation", "extension");
+			MoveJson.fields(changes, "costs", "cooldown", "action", "segments", "target_mode", "presentation",
+					"extension", "camera_strength", "camera_tags");
 			JsonObject merged = new JsonObject();
 			for (String field : data.keySet()) {
 				if (!field.equals("variants")) {

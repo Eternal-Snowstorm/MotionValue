@@ -689,7 +689,8 @@ class ActionCore {
 				modifiers, startInputId);
 		ActionSnapshot planned = new ActionSnapshot(true, actor.entityId(), uuid, moveId, instanceId,
 				0, selected.getAction().getDuration(), 0, ActionPhase.ACTIVE, mode(actor), 0, 0,
-				chargeThresholds.length, charge != null, channel != null, null, null, aiming.containsKey(uuid));
+				chargeThresholds.length, charge != null, channel != null, null, null, aiming.containsKey(uuid),
+				cameraTrack(selected), selected.getCameraStrength(), selected.getCameraTags());
 		List<Map.Entry<ResourceLocation, Double>> costs = new ArrayList<>(selected.getCosts().entrySet());
 		costs.sort(new Comparator<Map.Entry<ResourceLocation, Double>>() {
 			@Override
@@ -1386,7 +1387,14 @@ class ActionCore {
 				active.instanceId, tick, active.duration, active.hitStopRemaining, active.phase,
 				mode(state.handle), active.chargeLevel, active.chargeTicks, active.chargeThresholds.length,
 				active.charging(), active.channeling(), buffered, active.pendingMove,
-				aiming.containsKey(state.handle.uuid()));
+				aiming.containsKey(state.handle.uuid()), cameraTrack(active.definition),
+				active.definition.getCameraStrength(), active.definition.getCameraTags());
+	}
+
+	// 读取招式表现层声明的相机轨道 id
+	@Nullable
+	private static ResourceLocation cameraTrack(MoveDefinition definition) {
+		return definition.getPresentation().get("camera");
 	}
 
 	// 生成动作结束后的空闲快照

@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"minVersion": "0.8.5",
+	"package": "dev.celestiacraft.motion_value.client.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"refmap": "motion_value.refmap.json",
+	"client": [
+		"CameraMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

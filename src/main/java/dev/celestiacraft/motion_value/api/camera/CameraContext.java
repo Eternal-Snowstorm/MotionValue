@@ -1,16 +1,19 @@
 package dev.celestiacraft.motion_value.api.camera;
 
 import dev.celestiacraft.motion_value.api.action.ActionSnapshot;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.With;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 import java.util.Set;
 
 @Getter
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class CameraContext {
 	public enum Mode {
 		FIRST_PERSON, BACK, FRONT
@@ -35,26 +38,14 @@ public class CameraContext {
 	private final double fov;
 	private final Set<ResourceLocation> tags;
 	private final Set<ResourceLocation> keys;
+	@With
+	private final double deltaSeconds;
 
 	public CameraContext(@Nullable Player observer, double partialTick, ActionSnapshot action, double actionTime,
 			@Nullable ResourceLocation trackId, boolean aiming, boolean grounded, boolean nearGround, int chargeLevel,
 			double pitch, Mode mode, Vec3 position, double yaw, double fov, Set<ResourceLocation> tags, Set<ResourceLocation> keys) {
-		this.observer = observer;
-		this.partialTick = partialTick;
-		this.action = action;
-		this.actionTime = actionTime;
-		this.trackId = trackId;
-		this.aiming = aiming;
-		this.grounded = grounded;
-		this.nearGround = nearGround;
-		this.chargeLevel = chargeLevel;
-		this.pitch = pitch;
-		this.mode = mode;
-		this.position = position;
-		this.yaw = yaw;
-		this.fov = fov;
-		this.tags = Set.copyOf(tags);
-		this.keys = Set.copyOf(keys);
+		this(observer, partialTick, action, actionTime, trackId, aiming, grounded, nearGround, chargeLevel,
+				pitch, mode, position, yaw, fov, Set.copyOf(tags), Set.copyOf(keys), 0.0);
 	}
 
 	public CameraContext withTrack(@Nullable ResourceLocation id) {

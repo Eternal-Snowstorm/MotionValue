@@ -1,9 +1,26 @@
+buildscript {
+	repositories {
+		maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+		mavenCentral()
+	}
+	dependencies {
+		classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+	}
+}
+
 plugins {
 	id 'eclipse'
 	id 'idea'
 	id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
+
+apply plugin: 'org.spongepowered.mixin'
+
+mixin {
+	add sourceSets.main, "${mod_id}.refmap.json"
+	config "${mod_id}.mixins.json"
+}
 
 group = mod_group_id
 version = mod_version
@@ -83,6 +100,7 @@ dependencies {
 
 	compileOnly 'org.projectlombok:lombok:1.18.36'
 	annotationProcessor 'org.projectlombok:lombok:1.18.36'
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
 	testCompileOnly 'org.projectlombok:lombok:1.18.36'
 	testAnnotationProcessor 'org.projectlombok:lombok:1.18.36'

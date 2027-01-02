@@ -5,6 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 public class ActionSnapshot {
@@ -47,6 +48,12 @@ public class ActionSnapshot {
 	private final @Nullable ResourceLocation pendingMove;
 	@Getter
 	private final boolean aiming;
+	@Getter
+	private final @Nullable ResourceLocation cameraTrack;
+	@Getter
+	private final double cameraStrength;
+	@Getter
+	private final Set<ResourceLocation> cameraTags;
 
 	// 保存只读的动作实例字段
 	public ActionSnapshot(boolean active, int entityId, @Nullable UUID actorId, @Nullable ResourceLocation moveId,
@@ -70,6 +77,20 @@ public class ActionSnapshot {
 			@Nullable ResourceLocation mode, int chargeLevel, int chargeTicks, int chargeMax, boolean charging,
 			boolean channeling, @Nullable ResourceLocation bufferedInput, @Nullable ResourceLocation pendingMove,
 			boolean aiming) {
+		this(active, entityId, actorId, moveId, instanceId, tick, duration, hitStopRemaining, phase, mode, chargeLevel,
+				chargeTicks, chargeMax, charging, channeling, bufferedInput, pendingMove, aiming, null, 1.0D, Set.of());
+	}
+
+	// 保存包含相机引用的只读动作快照
+	public ActionSnapshot(boolean active, int entityId, @Nullable UUID actorId, @Nullable ResourceLocation moveId,
+			long instanceId, int tick, int duration, int hitStopRemaining, ActionPhase phase,
+			@Nullable ResourceLocation mode, int chargeLevel, int chargeTicks, int chargeMax, boolean charging,
+			boolean channeling, @Nullable ResourceLocation bufferedInput, @Nullable ResourceLocation pendingMove,
+			boolean aiming, @Nullable ResourceLocation cameraTrack, double cameraStrength,
+			Set<ResourceLocation> cameraTags) {
+		if (!Double.isFinite(cameraStrength)) {
+			throw new IllegalArgumentException("cameraStrength must be finite");
+		}
 		this.active = active;
 		this.entityId = entityId;
 		this.actorId = actorId;
@@ -88,6 +109,9 @@ public class ActionSnapshot {
 		this.bufferedInput = bufferedInput;
 		this.pendingMove = pendingMove;
 		this.aiming = aiming;
+		this.cameraTrack = cameraTrack;
+		this.cameraStrength = cameraStrength;
+		this.cameraTags = Set.copyOf(Objects.requireNonNull(cameraTags, "cameraTags"));
 	}
 
 	// 构造未在行动状态的空快照

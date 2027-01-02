@@ -12,10 +12,11 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import java.util.Set;
 import java.util.UUID;
 
 public class ActionNetwork {
-	private static final String VERSION = "2";
+	private static final String VERSION = "3";
 	private static SimpleChannel channel;
 	private static boolean registered;
 
@@ -63,6 +64,7 @@ public class ActionNetwork {
 		if (!snapshot.isActive()) {
 			writeOptionalId(buffer, snapshot.getMode());
 			buffer.writeBoolean(snapshot.isAiming());
+			writeCamera(buffer, snapshot);
 			return;
 		}
 		UUID actorId = snapshot.getActorId();
@@ -83,6 +85,7 @@ public class ActionNetwork {
 		writeOptionalId(buffer, snapshot.getBufferedInput());
 		writeOptionalId(buffer, snapshot.getPendingMove());
 		buffer.writeBoolean(snapshot.isAiming());
+		writeCamera(buffer, snapshot);
 	}
 
 	// 解码动作快照
@@ -90,8 +93,11 @@ public class ActionNetwork {
 		int entityId = buffer.readVarInt();
 		boolean active = buffer.readBoolean();
 		if (!active) {
-			return new ActionSnapshot(false, entityId, null, null, 0L, 0, 0, 0, ActionPhase.IDLE,
-					readOptionalId(buffer), 0, 0, 0, false, false, null, null, buffer.readBoolean());
+			ResourceLocation mode = readOptionalId(buffer);
+			boolean aiming = buffer.readBoolean();
+			CameraFields camera = readCamera(buffer);
+			return new ActionSnapshot(false, entityId, null, null, 0L, 0, 0, 0, ActionPhase.IDLE, mode, 0, 0, 0,
+					false, false, null, null, aiming, camera.track, camera.strength, camera.tags);
 		}
 		UUID actorId = buffer.readUUID();
 		ResourceLocation moveId = buffer.readResourceLocation();
@@ -111,9 +117,28 @@ public class ActionNetwork {
 		ResourceLocation bufferedInput = readOptionalId(buffer);
 		ResourceLocation pendingMove = readOptionalId(buffer);
 		boolean aiming = buffer.readBoolean();
+		CameraFields camera = readCamera(buffer);
 		return new ActionSnapshot(true, entityId, actorId, moveId, instanceId, tick, duration, hitStop, phase,
 				mode, chargeLevel, chargeTicks, chargeMax, charging, channeling, bufferedInput, pendingMove,
-				aiming);
+				aiming, camera.track, camera.strength, camera.tags);
+	}
+
+	// 写入动作快照的相机引用
+	private static void writeCamera(FriendlyByteBuf buffer, ActionSnapshot snapshot) {
+		writeOptionalId(buffer, snapshot.getCameraTrack());
+		buffer.writeDouble(snapshot.getCameraStrength());
+		buffer.writeCollection(snapshot.getCameraTags(), FriendlyByteBuf::writeResourceLocation);
+	}
+
+	// 读取动作快照的相机引用并校验有限强度
+	private static CameraFields readCamera(FriendlyByteBuf buffer) {
+		ResourceLocation track = readOptionalId(buffer);
+		double strength = buffer.readDouble();
+		if (!Double.isFinite(strength)) {
+			strength = 1.0D;
+		}
+		Set<ResourceLocation> tags = Set.copyOf(buffer.readList(FriendlyByteBuf::readResourceLocation));
+		return new CameraFields(track, strength, tags);
 	}
 
 	// 写入可空的资源 id
@@ -138,6 +163,19 @@ public class ActionNetwork {
 		// 承载只读动作快照
 		private SnapshotMessage(ActionSnapshot snapshot) {
 			this.snapshot = snapshot;
+		}
+	}
+
+	private static class CameraFields {
+		private final ResourceLocation track;
+		private final double strength;
+		private final Set<ResourceLocation> tags;
+
+		// 保存从网络读取的相机引用
+		private CameraFields(ResourceLocation track, double strength, Set<ResourceLocation> tags) {
+			this.track = track;
+			this.strength = strength;
+			this.tags = tags;
 		}
 	}
 }

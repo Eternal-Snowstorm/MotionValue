@@ -53,6 +53,10 @@ public class CameraSample {
 		if (!finite()) {
 			return NEUTRAL;
 		}
+		if (context.getMode() == CameraContext.Mode.FIRST_PERSON) {
+			return new CameraSample(Vec3.ZERO, 0.0, 0.0, 0.0, 0.0, limit(roll, 2.0), limit(yaw, 2.0),
+					Mth.clamp(limit(pitch, 2.0), -90.0 - context.getPitch(), 90.0 - context.getPitch()), 1.0);
+		}
 		Vec3 bounded = new Vec3(limit(pivot.x, 8.0), limit(pivot.y, 8.0), limit(pivot.z, 8.0));
 		return new CameraSample(bounded, limit(boom, 16.0), limit(fovOffset, 178.0),
 				fovWeight > 0.0 ? Mth.clamp(fovTarget, 1.0, 179.0) : 0.0, Mth.clamp(fovWeight, 0.0, 1.0),
